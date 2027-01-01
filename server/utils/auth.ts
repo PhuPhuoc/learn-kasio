@@ -15,10 +15,12 @@ const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 const sha256 = (value: string) => crypto.createHash('sha256').update(value).digest('hex');
 
+// Argon2id nhẹ hơn mức OWASP mặc định (m=19456, t=2) cho VPS nhỏ.
+// Hash cũ vẫn verify được vì tham số được lưu trong chuỗi hash Argon2.
 export async function hashPassword(password: string) {
   return argonHash(password, {
     algorithm: 2, // Argon2id — enum trong @node-rs/argon2 là const enum, không dùng được với verbatimModuleSyntax
-    memoryCost: 19456,
+    memoryCost: 8192,
     timeCost: 2,
     parallelism: 1,
   });

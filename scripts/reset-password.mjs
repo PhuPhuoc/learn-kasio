@@ -57,7 +57,7 @@ if (!user) {
 }
 const passwordHash = await argon.hash(password, {
   algorithm: argon.Algorithm?.Argon2id ?? 2,
-  memoryCost: 19456,
+  memoryCost: 8192,
   timeCost: 2,
   parallelism: 1,
 });
