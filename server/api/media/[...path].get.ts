@@ -10,14 +10,14 @@ const MIME: Record<string, string> = {
 };
 
 export default defineEventHandler(async (event) => {
-  requireUser(event);
+  const user = requireUser(event);
   const raw = String(getRouterParam(event, 'path') || '');
   const segments = raw.split('/').filter(Boolean).map((s) => {
     try { return decodeURIComponent(s); } catch { return s; }
   });
   if (segments.length < 2) throw createError({ statusCode: 404 });
   const [topicId, ...rest] = segments;
-  const topic = findTopic(topicId);
+  const topic = findAccessibleTopic(user, topicId);
   if (!topic) throw createError({ statusCode: 404 });
   const contentRoot = path.resolve(topic._dir, 'content');
   const abs = path.resolve(contentRoot, ...rest);

@@ -12,7 +12,7 @@ export default defineEventHandler(async (event) => {
   const user = requireUser(event);
   const body = parseBody(bodySchema, await readBody(event));
   const found = findLessonByUid(body.topicId, body.lessonId);
-  if (!found) throw createError({ statusCode: 404, statusMessage: 'Không tìm thấy bài học.' });
+  if (!found || !canAccessTopic(user, found.topic)) throw createError({ statusCode: 404, statusMessage: 'Không tìm thấy bài học.' });
   const db = useDb();
   const now = Date.now();
   const day = new Date(now).toISOString().slice(0, 10);

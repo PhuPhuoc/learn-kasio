@@ -16,6 +16,7 @@ export default defineEventHandler(async (event) => {
   const now = Date.now();
   const byLegacy = new Map<string, { topicId: string; lessonId: string }>();
   for (const topic of getInternalTopics()) {
+    if (!canAccessTopic(user, topic)) continue;
     for (const section of topic._sections) {
       for (const lesson of section.lessons) {
         if (lesson.legacyId) byLegacy.set(lesson.legacyId, { topicId: topic.id, lessonId: lesson.uid });

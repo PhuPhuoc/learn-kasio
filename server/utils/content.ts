@@ -233,6 +233,8 @@ export function loadManifest(force = false) {
       sectionLabelPlural: topicConf.sectionLabelPlural,
       lessonLabel: topicConf.lessonLabel,
       theme: topicConf.theme,
+      visibility: topicConf.visibility || 'public',
+      allowedUsers: (topicConf.allowedUsers || []).map((u) => u.toLowerCase()),
       regions: (topicConf.regions || []).map((r) => ({
         id: r.id, name: r.name, color: r.color, range: r.range, blurb: r.blurb, sections: r.sections,
       })),
@@ -270,7 +272,7 @@ export function loadManifest(force = false) {
   const manifest = {
     generatedAt: new Date().toISOString(),
     topics: topics.map((t) => {
-      const { _dir, _sections, ...clean } = t;
+      const { _dir, _sections, allowedUsers: _allowedUsers, ...clean } = t;
       return {
         ...clean,
         sections: clean.sections.map((s) => ({
@@ -299,6 +301,27 @@ export function publicManifest() {
 
 export function findTopic(topicId) {
   return getInternalTopics().find((t) => t.id === topicId) || null;
+}
+
+export function canAccessTopic(user, topic) {
+  if (!topic) return false;
+  if (topic.visibility !== 'private') return true;
+  const username = String(user?.username || '').trim().toLowerCase();
+  if (!username) return false;
+  return (topic.allowedUsers || []).includes(username);
+}
+
+export function accessibleTopicIds(user) {
+  const ids = new Set();
+  for (const topic of getInternalTopics()) {
+    if (canAccessTopic(user, topic)) ids.add(topic.id);
+  }
+  return ids;
+}
+
+export function findAccessibleTopic(user, topicId) {
+  const topic = findTopic(topicId);
+  return canAccessTopic(user, topic) ? topic : null;
 }
 
 export function findSection(topic, sectionId) {
@@ -906,13 +929,16 @@ export function ensureSearchIndex(force = false) {
   searchReady = true;
 }
 
-export function searchContent(query, limit = 24) {
+export function searchContent(query, limit = 24, user: any = null) {
   const folded = foldVi(String(query || '').trim());
   const terms = [...new Set(folded.split(/[^a-z0-9]+/).filter((t) => t.length >= 2))].slice(0, 8);
   if (!terms.length) return [];
+  const allowedIds = [...accessibleTopicIds(user)];
+  if (!allowedIds.length) return [];
   ensureSearchIndex();
   const db = useDb();
   const match = terms.map((t) => `"${t.replace(/"/g, '')}"*`).join(' AND ');
+  const placeholders = allowedIds.map(() => '?').join(', ');
   let rows;
   try {
     rows = db.prepare(
@@ -920,10 +946,10 @@ export function searchContent(query, limit = 24) {
               snippet(content_fts, 5, '[[', ']]', '…', 18) AS snippet,
               bm25(content_fts, 0, 0, 0, 0, 8.0, 1.0, 16.0, 1.0) AS rank
        FROM content_fts
-       WHERE content_fts MATCH ?
+       WHERE content_fts MATCH ? AND topic_id IN (${placeholders})
        ORDER BY rank
        LIMIT ?`
-    ).all(match, limit);
+    ).all(match, ...allowedIds, limit);
   } catch (err) {
     return [];
   }

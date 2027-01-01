@@ -26,6 +26,14 @@ export const topicSchema = z.object({
   sectionLabelPlural: z.string().default('Chương'),
   lessonLabel: z.string().default('Bài'),
   theme: z.string().default('default'),
+  visibility: z.enum(['public', 'private']).default('public'),
+  allowedUsers: z.array(
+    z.string()
+      .trim()
+      .min(3, 'Tên đăng nhập cần ít nhất 3 ký tự.')
+      .max(32, 'Tên đăng nhập tối đa 32 ký tự.')
+      .regex(/^[a-zA-Z0-9._-]+$/, 'Tên đăng nhập chỉ gồm chữ, số, dấu chấm, gạch dưới hoặc gạch ngang.')
+  ).default([]),
   regions: z.array(topicRegionSchema).optional(),
 });
 

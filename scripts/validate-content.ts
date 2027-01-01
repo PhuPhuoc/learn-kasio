@@ -42,6 +42,9 @@ for (const topicDirName of topicDirs) {
   if (topic.id !== topicDirName) err(`${topicDirName}: id "${topic.id}" khác tên thư mục`);
   if (seenTopicIds.has(topic.id)) err(`Trùng topic id: ${topic.id}`);
   seenTopicIds.add(topic.id);
+  if (topic.visibility === 'private' && topic.allowedUsers.length === 0) {
+    warn(`${topic.id}: visibility private nhưng allowedUsers rỗng — sẽ không ai xem được.`);
+  }
   counts.topics++;
   const sectionsRoot = path.join(topicDir, 'content', 'sections');
   if (!fs.existsSync(sectionsRoot)) { warn(`${topic.id}: chưa có content/sections`); continue; }

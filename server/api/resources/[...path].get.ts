@@ -37,14 +37,14 @@ li+li{border-top:1px solid #3C4862}li a{display:block;padding:11px 16px}li a:hov
 }
 
 export default defineEventHandler((event) => {
-  requireUser(event);
+  const user = requireUser(event);
   const raw = String(getRouterParam(event, 'path') || '');
   const segments = raw.split('/').filter(Boolean).map((s) => {
     try { return decodeURIComponent(s); } catch { return s; }
   });
   if (segments.length < 3) throw createError({ statusCode: 404 });
   const [topicId, sectionId, lessonId, ...rest] = segments;
-  const topic = findTopic(topicId);
+  const topic = findAccessibleTopic(user, topicId);
   const section = findSection(topic, sectionId);
   const lesson = findLesson(topic, section, lessonId);
   if (!lesson) throw createError({ statusCode: 404, statusMessage: 'Không tìm thấy tài nguyên.' });

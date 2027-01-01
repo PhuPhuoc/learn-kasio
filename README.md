@@ -4,7 +4,7 @@ Web app học tập chạy bằng **Nuxt 4 (SSR + Nitro)**, lưu tài khoản v�
 
 - Chủ đề đầu tiên: **AI Engineering from Scratch** — bản tiếng Việt của khóa [AI Engineering from Scratch](https://github.com/rohitg00/ai-engineering-from-scratch) (20 phase · 542 bài · 392 bộ quiz · giao diện Kasio Đêm).
 - Tài khoản: tự đăng ký **username + mật khẩu** (open registration), session cookie HttpOnly. Passkey/WebAuthn dự kiến bổ sung sau.
-- Mô hình bảo vệ: chặn ẩn danh/crawler bằng đăng nhập; **không phải DRM** — bất kỳ ai tự đăng ký cũng đọc được nội dung (theo chủ đích).
+- Mô hình bảo vệ: chặn ẩn danh/crawler bằng đăng nhập; **không phải DRM** — chủ đề mặc định `public` cho mọi tài khoản, còn chủ đề `visibility: private` chỉ mở cho username trong `allowedUsers` (kiểm tra ở mọi API nội dung/tìm kiếm/media/tài nguyên).
 - Tiến độ: lưu server theo tài khoản (bài đã xong, đã mở, đọc tiếp, heatmap/chuỗi ngày); có nhập tiến độ từ bản Astro cũ trong `localStorage` và xuất/nhập JSON.
 - Nội dung: Markdown + KaTeX + Shiki + Mermaid + quiz tự chấm (không lưu điểm) + `extra/*.md` đọc thêm + mã nguồn/tài nguyên bảo vệ bằng session.
 - Tìm kiếm: SQLite FTS5 server-side, bỏ dấu tiếng Việt.
@@ -87,6 +87,7 @@ DOMAIN=learn.example.com docker compose up -d --build
 ## Ghi chú bảo mật
 
 - Nội dung không được static-generate; API content/media/resources/search đều yêu cầu session hợp lệ; trang `/topics/**` redirect SSR về `/login` khi chưa đăng nhập.
+- Chủ đề `visibility: private` chỉ cho phép username trong `allowedUsers` xem qua mọi API; người khác nhận 404 và không thấy trong danh sách/tìm kiếm. Đây là kiểm soát truy cập web, không phải DRM hay mã hóa nội dung trong repo.
 - Mật khẩu hash Argon2id; session token ngẫu nhiên lưu hash trong DB, cookie `HttpOnly`, `SameSite=Lax`, `Secure` khi HTTPS; có rate limit login/register và kiểm tra `Origin` cho mutation.
 - Đăng ký mở: cần cân nhắc captcha/duyệt tài khoản nếu mở công khai quy mô lớn.
 - Không có email khôi phục; dùng CLI reset ở trên.

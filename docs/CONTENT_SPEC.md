@@ -42,6 +42,8 @@ sectionLabel: Phase          # nhãn số ít hiển thị cho section
 sectionLabelPlural: Phase    # nhãn số nhiều
 lessonLabel: Bài
 theme: kasio                 # gợi ý theme cho UI layer
+visibility: public           # public (mặc định) | private
+allowedUsers: []             # username được xem khi visibility: private
 regions:                     # tuỳ chọn: nhóm section để vẽ bản đồ/tổng quan
   - id: nen-tang
     name: Nền tảng
@@ -54,6 +56,8 @@ regions:                     # tuỳ chọn: nhóm section để vẽ bản đ�
 - `schema` hiện tại là `1`.
 - `regions[].sections` phải trỏ tới `section-id` tồn tại.
 - Có thể đổi `sectionLabel` thành `Chương`, `Module`… tuỳ chủ đề; dữ liệu vẫn lưu trong `content/sections/`.
+- `visibility: private` ẩn chủ đề khỏi danh sách, tìm kiếm, media, tài nguyên và bài học với mọi tài khoản không nằm trong `allowedUsers`; `allowedUsers` nhận username Kasio (không phân biệt hoa thường) và nên có tài khoản của chính bạn nếu muốn tự xem.
+- Nội dung private vẫn nằm trong thư mục chủ đề và repo (nếu bạn commit); đây là phân quyền truy cập web, không phải mã hóa hay DRM.
 
 ## 3. `section.yaml`
 

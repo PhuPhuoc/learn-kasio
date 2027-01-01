@@ -4,9 +4,11 @@ export default defineEventHandler((event) => {
   const rows = db.prepare(
     'SELECT topic_id, lesson_id, visited_at, completed_at FROM lesson_progress WHERE user_id = ?'
   ).all(user.id) as any[];
+  const allowedIds = accessibleTopicIds(user);
   const lessons: Record<string, Record<string, { visitedAt: number | null; completedAt: number | null }>> = {};
   let lastLesson: { topicId: string; lessonId: string; visitedAt: number } | null = null;
   for (const row of rows) {
+    if (!allowedIds.has(row.topic_id)) continue;
     const topicMap = (lessons[row.topic_id] ??= {});
     topicMap[row.lesson_id] = { visitedAt: row.visited_at || null, completedAt: row.completed_at || null };
     if (row.visited_at && (!lastLesson || row.visited_at > lastLesson.visitedAt)) {

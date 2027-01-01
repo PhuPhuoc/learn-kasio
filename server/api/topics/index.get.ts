@@ -1,8 +1,9 @@
 export default defineEventHandler((event) => {
-  requireUser(event);
+  const user = requireUser(event);
   const manifest = publicManifest();
+  const allowedIds = accessibleTopicIds(user);
   return {
-    topics: manifest.topics.map((t: any) => ({
+    topics: manifest.topics.filter((t: any) => allowedIds.has(t.id)).map((t: any) => ({
       id: t.id,
       title: t.title,
       description: t.description,
