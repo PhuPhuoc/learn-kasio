@@ -1,0 +1,10 @@
+schema: 1
+id: transformers-deep-dive
+legacyId: phase-07-transformers-deep-dive
+numLabel: "07"
+title: Chuyên sâu về Transformer
+short: Transformer
+description: Kiến trúc đã thay đổi mọi thứ. Hiểu từng lớp trong transformer.
+prereq: Phase 03 (Nền tảng học sâu), Phase 05 bài 09 (seq2seq) và bài 10 (attention).
+startCommand: python3 phase-07-transformers-deep-dive/01-why-transformers/code/main.py
+order: 7

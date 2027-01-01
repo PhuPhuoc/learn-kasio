@@ -1,0 +1,61 @@
+schema: 1
+id: ai-engineering
+title: AI Engineering from Scratch
+description: Lộ trình AI Engineering tiếng Việt từ nền tảng toán học đến LLM,
+  tác nhân tự trị và hạ tầng production.
+order: 1
+sectionLabel: Phase
+sectionLabelPlural: Phase
+lessonLabel: Bài
+theme: kasio
+regions:
+  - id: nen-tang
+    name: Nền tảng
+    color: c1
+    range: 00–03
+    blurb: Môi trường làm việc, toán nền tảng, học máy và xây nền học sâu.
+    sections:
+      - setup-and-tooling
+      - math-foundations
+      - ml-fundamentals
+      - deep-learning-core
+  - id: giac-quan
+    name: Giác quan
+    color: c2
+    range: 04–06
+    blurb: Thị giác máy tính, xử lý ngôn ngữ tự nhiên và giọng nói – âm thanh.
+    sections:
+      - computer-vision
+      - nlp-foundations-to-advanced
+      - speech-and-audio
+  - id: kien-truc
+    name: Kiến trúc
+    color: c3
+    range: 07–10
+    blurb: Transformer, AI tạo sinh, học tăng cường và tự xây LLM từ đầu.
+    sections:
+      - transformers-deep-dive
+      - generative-ai
+      - reinforcement-learning
+      - llms-from-scratch
+  - id: ky-thuat
+    name: Kỹ thuật
+    color: c4
+    range: 11–14
+    blurb: "Đưa LLM vào thực tế: công cụ, giao thức, đa phương thức và tác nhân."
+    sections:
+      - llm-engineering
+      - multimodal-ai
+      - tools-and-protocols
+      - agent-engineering
+  - id: van-hanh
+    name: Vận hành
+    color: c5
+    range: 15–19
+    blurb: Hệ tự trị, đa tác nhân, hạ tầng production, an toàn và capstone.
+    sections:
+      - autonomous-systems
+      - multi-agent-and-swarms
+      - infrastructure-and-production
+      - ethics-safety-alignment
+      - capstone-projects

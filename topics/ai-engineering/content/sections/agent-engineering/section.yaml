@@ -1,0 +1,10 @@
+schema: 1
+id: agent-engineering
+legacyId: phase-14-agent-engineering
+numLabel: "14"
+title: Kỹ thuật tác nhân
+short: Kỹ thuật tác nhân
+description: "Trọng tâm kỹ thuật AI hiện đại: xây tác nhân từ nguyên lý đầu tiên."
+prereq: Phase 11 (Kỹ thuật LLM) và Phase 13 (Công cụ & giao thức).
+startCommand: python3 phase-14-agent-engineering/01-the-agent-loop/code/main.py
+order: 14

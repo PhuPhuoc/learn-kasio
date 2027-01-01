@@ -1,0 +1,10 @@
+schema: 1
+id: math-foundations
+legacyId: phase-01-math-foundations
+numLabel: "01"
+title: Nền tảng toán học
+short: Toán nền tảng
+description: Trực giác đằng sau mọi thuật toán AI, học qua code thay vì sách giáo khoa.
+prereq: Hoàn thành Phase 00, hoặc xác nhận đã có Python 3.11+ và Git.
+startCommand: python3 phase-01-math-foundations/01-linear-algebra-intuition/code/vectors.py
+order: 1

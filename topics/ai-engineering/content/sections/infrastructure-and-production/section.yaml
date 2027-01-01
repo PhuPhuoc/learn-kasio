@@ -1,0 +1,11 @@
+schema: 1
+id: infrastructure-and-production
+legacyId: phase-17-infrastructure-and-production
+numLabel: "17"
+title: Hạ tầng & triển khai production
+short: Hạ tầng & production
+description: "Đưa AI ra thế giới thật: mở rộng, giám sát, tối ưu và vận hành."
+prereq: Phase 11 (Kỹ thuật LLM) và Phase 13 (Công cụ & giao thức).
+startCommand: python3
+  phase-17-infrastructure-and-production/01-managed-llm-platforms/code/main.py
+order: 17

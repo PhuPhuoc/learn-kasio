@@ -1,0 +1,10 @@
+schema: 1
+id: llms-from-scratch
+legacyId: phase-10-llms-from-scratch
+numLabel: "10"
+title: Xây dựng LLM từ đầu
+short: LLM từ đầu
+description: Tự xây dựng, huấn luyện và hiểu mô hình ngôn ngữ lớn.
+prereq: Phase 05 (NLP); nên học Phase 07 (Transformer) trước các bài tự xây mô hình.
+startCommand: python3 phase-10-llms-from-scratch/01-tokenizers/code/main.py
+order: 10

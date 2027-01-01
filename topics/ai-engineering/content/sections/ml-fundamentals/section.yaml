@@ -1,0 +1,10 @@
+schema: 1
+id: ml-fundamentals
+legacyId: phase-02-ml-fundamentals
+numLabel: "02"
+title: Nền tảng học máy
+short: Học máy nền tảng
+description: Học máy cổ điển vẫn là xương sống của phần lớn ứng dụng AI.
+prereq: Phase 01 (Nền tảng toán học) và NumPy.
+startCommand: python3 phase-02-ml-fundamentals/01-what-is-machine-learning/code/ml_intro.py
+order: 2

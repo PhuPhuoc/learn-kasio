@@ -1,0 +1,12 @@
+schema: 1
+id: llm-engineering
+legacyId: phase-11-llm-engineering
+numLabel: "11"
+title: Kỹ thuật LLM
+short: Kỹ thuật LLM
+description: Đưa LLM vào ứng dụng thực tế.
+prereq: Phase 10 bài 01–05 hoặc kiến thức tương đương về tokenizer, dữ liệu,
+  tiền huấn luyện và mở rộng.
+startCommand: python3
+  phase-11-llm-engineering/01-prompt-engineering/code/prompt_engineering.py
+order: 11

@@ -1,0 +1,11 @@
+schema: 1
+id: ethics-safety-alignment
+legacyId: phase-18-ethics-safety-alignment
+numLabel: "18"
+title: Đạo đức, an toàn & căn chỉnh
+short: Đạo đức & an toàn
+description: Xây AI có lợi cho con người — không phải phần phụ.
+prereq: Phase 10 bài 06, 07, 08 về SFT, RLHF và DPO.
+startCommand: python3
+  phase-18-ethics-safety-alignment/01-instruction-following-alignment-signal/code/main.py
+order: 18

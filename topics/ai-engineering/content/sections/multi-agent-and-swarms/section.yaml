@@ -1,0 +1,11 @@
+schema: 1
+id: multi-agent-and-swarms
+legacyId: phase-16-multi-agent-and-swarms
+numLabel: "16"
+title: Đa tác nhân & bầy đàn
+short: Đa tác nhân
+description: Phối hợp, hành vi nổi lên và trí tuệ tập thể giữa nhiều tác nhân.
+prereq: Phase 14 (Kỹ thuật tác nhân). Node.js 20+ và npx cho demo TypeScript đầu tiên.
+startCommand: npx --yes tsx
+  phase-16-multi-agent-and-swarms/01-why-multi-agent/code/single_vs_multi.ts
+order: 16

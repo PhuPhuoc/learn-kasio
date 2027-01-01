@@ -1,0 +1,11 @@
+schema: 1
+id: tools-and-protocols
+legacyId: phase-13-tools-and-protocols
+numLabel: "13"
+title: Công cụ & giao thức
+short: Công cụ & giao thức
+description: "Giao diện giữa AI và thế giới thực: công cụ, giao thức, kỹ năng và bảo mật."
+prereq: Đi theo thứ tự bài hoặc chọn tuyến phù hợp; nền tảng từ Phase 11 và
+  Phase 14 rất hữu ích.
+startCommand: python3 phase-13-tools-and-protocols/01-the-tool-interface/code/main.py
+order: 13

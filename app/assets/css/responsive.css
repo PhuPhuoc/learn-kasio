@@ -1,0 +1,454 @@
+/* ---------- wide screens ---------- */
+/* Màn hình rộng: cho rail rộng ra theo bề ngang, và neo nội dung sát rail
+   thay vì để nó trôi giữa một khoảng trống lớn. */
+@media (min-width: 1500px) {
+  :root {
+    --rail-w: 264px;
+  }
+}
+@media (min-width: 1600px) {
+  :root {
+    --rail-w: 300px;
+  }
+  .page {
+    padding-left: 44px;
+    padding-right: 44px;
+  }
+  .page:not(.page--lesson) {
+    max-width: 1460px;
+  }
+}
+@media (min-width: 2000px) {
+  :root {
+    --rail-w: 344px;
+  }
+  .page {
+    padding-left: 48px;
+    padding-right: 48px;
+  }
+  .page:not(.page--lesson) {
+    max-width: 1600px;
+  }
+}
+
+/* ---------- rail thu gọn / mở rộng (desktop) ---------- */
+@media (min-width: 1024px) {
+  .rail,
+  .shell,
+  .reading-progress {
+    transition: width 0.32s var(--ease), margin-left 0.32s var(--ease), left 0.32s var(--ease);
+  }
+  .rail-collapsed .rail {
+    width: var(--rail-collapsed-w);
+  }
+  .rail-collapsed .shell {
+    margin-left: var(--rail-collapsed-w);
+  }
+  .rail-collapsed .reading-progress {
+    left: var(--rail-collapsed-w);
+  }
+  .rail-collapsed .brand {
+    flex: 0 0 0;
+    width: 0;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .rail-collapsed .rail-head {
+    justify-content: center;
+    gap: 0;
+  }
+  .rail-collapsed .rail-body {
+    opacity: 0;
+    transform: translateX(-14px);
+    pointer-events: none;
+  }
+  .rail-collapsed .rail-toggle .icon-close {
+    display: none;
+  }
+  .rail-collapsed .rail-toggle .icon-open {
+    display: grid;
+  }
+}
+
+/* ---------- responsive ---------- */
+@media (max-width: 1259px) {
+  .lesson-aside {
+    display: none;
+  }
+  .lesson-layout {
+    grid-template-columns: minmax(0, 720px);
+    justify-content: center;
+  }
+  .lesson-main {
+    justify-self: stretch;
+  }
+  .toc-mobile {
+    display: block;
+  }
+}
+
+@media (max-width: 1120px) {
+  .page {
+    padding-left: 28px;
+    padding-right: 28px;
+  }
+  .dash-hero {
+    gap: 26px;
+  }
+  .dash-hero h1 {
+    font-size: clamp(32px, 4.6vw, 46px);
+  }
+  .ring--hero {
+    width: 170px;
+    height: 170px;
+    --ring-w: 10px;
+  }
+  .hero-ring-inner strong {
+    font-size: 35px;
+  }
+}
+
+@media (max-width: 1023px) {
+  .rail {
+    display: none;
+  }
+  .mobilebar {
+    display: flex;
+  }
+  .shell {
+    margin-left: 0;
+    padding-top: 56px;
+  }
+  .reading-progress {
+    left: 0;
+  }
+  .page {
+    padding: 26px 24px 76px;
+  }
+  .dash-hero {
+    grid-template-columns: 1fr;
+    gap: 26px;
+    padding-top: 8px;
+  }
+  .dash-hero::before {
+    display: none;
+  }
+  .dash-hero h1 {
+    max-width: 17ch;
+  }
+  .hero-ring-wrap {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 16px;
+    padding: 0;
+  }
+  .ring--hero {
+    width: 138px;
+    height: 138px;
+    --ring-w: 9px;
+  }
+  .hero-ring-inner strong {
+    font-size: 29px;
+  }
+  .hero-ring-inner span {
+    font-size: 11px;
+  }
+  .hero-ring-inner small {
+    margin-top: 4px;
+    font-size: 11px;
+  }
+  .continue-card {
+    margin-bottom: 30px;
+  }
+  .kasio-body {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+  .kasio-mapwrap,
+  .kasio-side {
+    display: none;
+  }
+  .kasio-index {
+    display: block;
+  }
+  .kasio-panel {
+    height: min(90vh, 840px);
+  }
+  .kasio-head-stats {
+    order: 3;
+    width: 100%;
+    margin-left: 0;
+  }
+  .kasio-head .icon-btn {
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 760px) {
+  .page {
+    padding: 20px 16px 68px;
+  }
+  .page--lesson {
+    padding-top: 16px;
+  }
+  .dash-hero {
+    padding-bottom: 26px;
+  }
+  .dash-hero h1 {
+    font-size: clamp(30px, 9vw, 40px);
+    max-width: 18ch;
+  }
+  .dash-hero .lede {
+    font-size: 16px;
+  }
+  .hero-actions .btn {
+    flex: 1 1 auto;
+  }
+  .hero-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 20px;
+  }
+  .hero-stats dd {
+    font-size: 18px;
+  }
+  .continue-card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 15px;
+    padding: 17px 18px 18px;
+  }
+  .continue-main h2 {
+    font-size: 18px;
+  }
+  .continue-actions {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .region-head {
+    flex-wrap: wrap;
+    gap: 8px 10px;
+  }
+  .region-count {
+    width: 100%;
+    margin-left: 0;
+    padding-top: 0;
+  }
+  .phase-grid {
+    grid-template-columns: 1fr;
+  }
+  .phase-card-blurb {
+    min-height: 0;
+  }
+  .activity-card {
+    padding: 17px 15px;
+  }
+  .activity-foot {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .data-actions {
+    width: 100%;
+  }
+  .data-actions .btn {
+    flex: 1;
+  }
+  .phase-hero {
+    padding: 22px 18px 24px;
+    border-radius: 20px;
+  }
+  .phase-hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .phase-lede {
+    overflow-wrap: break-word;
+  }
+  .phase-hero h1 {
+    font-size: clamp(27px, 7.6vw, 34px);
+  }
+  .phase-lede {
+    font-size: 16px;
+  }
+  .phase-hero-side {
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+    padding: 0;
+    text-align: left;
+  }
+  .ring--phase-hero {
+    width: 74px;
+    height: 74px;
+    --ring-w: 6px;
+  }
+  .phase-hero-num strong {
+    font-size: 18px;
+  }
+  .phase-hero-num span {
+    font-size: 8.5px;
+  }
+  .lesson-list-head {
+    padding: 12px 14px;
+  }
+  .lesson-row {
+    grid-template-columns: 24px 28px minmax(0, 1fr) 14px;
+    gap: 9px;
+    padding: 12px 14px;
+  }
+  .lesson-row-side {
+    display: none;
+  }
+  .lesson-num {
+    width: 27px;
+    height: 22px;
+    font-size: 11px;
+  }
+  .lesson-title {
+    font-size: 13.5px;
+  }
+  .lesson-header h1 {
+    font-size: clamp(27px, 7.6vw, 34px);
+  }
+  .lesson-summary {
+    padding-left: 12px;
+    font-size: 16.5px;
+  }
+  .lesson-actions-row {
+    gap: 7px;
+  }
+  .lesson-actions-row .btn,
+  .complete-btn {
+    font-size: 12.5px;
+    min-height: 34px;
+    padding: 6px 11px;
+  }
+  .prose {
+    font-size: 17.5px;
+    line-height: 1.75;
+  }
+  .prose h2 {
+    font-size: 23px;
+  }
+  .prose h3 {
+    font-size: 18px;
+  }
+  .code-body pre {
+    padding: 12px 14px !important;
+    font-size: 12.5px;
+  }
+  .math-block {
+    padding: 12px 12px;
+    margin-left: -4px;
+    margin-right: -4px;
+  }
+  .md-figure {
+    margin-left: -2px;
+    margin-right: -2px;
+    padding: 7px 7px 9px;
+  }
+  .diagram {
+    margin-left: -2px;
+    margin-right: -2px;
+    padding: 6px 8px 8px;
+  }
+  .lesson-nav {
+    grid-template-columns: 1fr;
+  }
+  .lesson-nav .ln-next {
+    flex-direction: row;
+    text-align: left;
+  }
+  .res-files {
+    grid-template-columns: 1fr;
+  }
+  .quiz-head,
+  .quiz-body {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .quiz-text {
+    font-size: 15.5px;
+  }
+  .toast-region {
+    left: 12px;
+    right: 12px;
+    bottom: 14px;
+    max-width: none;
+    align-items: stretch;
+  }
+  .modal {
+    padding: 12px;
+  }
+  .kasio-panel {
+    height: 92vh;
+    border-radius: 18px;
+  }
+  .kasio-head {
+    padding: 13px 16px;
+  }
+  .kasio-head h2 {
+    font-size: 19px;
+  }
+  .palette-modal {
+    padding-top: 7vh;
+  }
+  .palette-results {
+    max-height: 58vh;
+  }
+  .palette-foot {
+    gap: 4px 10px;
+  }
+  .palette-note {
+    width: 100%;
+    margin-left: 0;
+  }
+  .lightbox {
+    padding: 12px;
+  }
+  .lightbox-close {
+    top: 12px;
+    right: 12px;
+  }
+  .site-footer {
+    margin-top: 40px;
+  }
+}
+
+@media (max-width: 420px) {
+  .hero-actions .btn {
+    width: 100%;
+  }
+  .hero-ring-wrap {
+    gap: 12px;
+  }
+  .ring--hero {
+    width: 122px;
+    height: 122px;
+  }
+  .hero-ring-inner strong {
+    font-size: 25px;
+  }
+  .continue-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .continue-actions .btn {
+    width: 100%;
+  }
+  .continue-pct {
+    order: 2;
+    text-align: center;
+  }
+  .kasio-head-stats {
+    font-size: 11px;
+  }
+}

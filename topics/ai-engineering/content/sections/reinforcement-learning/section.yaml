@@ -1,0 +1,11 @@
+schema: 1
+id: reinforcement-learning
+legacyId: phase-09-reinforcement-learning
+numLabel: "09"
+title: Học tăng cường
+short: Học tăng cường
+description: Tác nhân học bằng cách làm — nền tảng của RLHF.
+prereq: Xác suất và phân phối ở Phase 01, cùng Phase 02 bài 01.
+startCommand: python3
+  phase-09-reinforcement-learning/01-mdps-states-actions-rewards/code/main.py
+order: 9

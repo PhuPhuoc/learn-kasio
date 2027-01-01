@@ -1,0 +1,10 @@
+schema: 1
+id: autonomous-systems
+legacyId: phase-15-autonomous-systems
+numLabel: "15"
+title: Hệ thống tự trị
+short: Hệ tự trị
+description: Hệ thống tự trị chạy không cần con người can thiệp, một cách an toàn.
+prereq: Phase 14 bài 01 (Vòng lặp tác nhân).
+startCommand: python3 phase-15-autonomous-systems/01-long-horizon-agents/code/main.py
+order: 15

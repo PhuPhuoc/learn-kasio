@@ -1,0 +1,10 @@
+schema: 1
+id: nlp-foundations-to-advanced
+legacyId: phase-05-nlp-foundations-to-advanced
+numLabel: "05"
+title: NLP từ cơ bản đến nâng cao
+short: NLP
+description: Ngôn ngữ là giao diện của trí tuệ. Nắm vững từng tầng xử lý.
+prereq: Phase 02 bài 14 (Naive Bayes). Python 3.11+ là đủ cho bài đầu.
+startCommand: python3 phase-05-nlp-foundations-to-advanced/01-text-processing/code/main.py
+order: 5

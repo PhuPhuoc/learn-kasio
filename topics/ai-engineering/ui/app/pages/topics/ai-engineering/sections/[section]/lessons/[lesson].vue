@@ -1,0 +1,499 @@
+<script setup lang="ts">
+definePageMeta({ layout: 'topic-ai' });
+
+const route = useRoute();
+const router = useRouter();
+const { topic } = await useAiTopic();
+const { state: progress, load, toggleComplete, recordVisit, isCompleted } = useProgress();
+await load();
+const { openLightbox } = useAiModals();
+const { show } = useToast();
+
+const sectionId = computed(() => String(route.params.section || ''));
+const lessonId = computed(() => String(route.params.lesson || ''));
+const headers = import.meta.server ? useRequestHeaders(['cookie']) : undefined;
+const { data: detailData } = await useAsyncData(
+  `ai-lesson:${sectionId.value}:${lessonId.value}`,
+  () => $fetch<any>(`/api/topics/ai-engineering/sections/${sectionId.value}/lessons/${lessonId.value}`, { headers })
+);
+if (!detailData.value) {
+  throw createError({ statusCode: 404, statusMessage: 'Không tìm thấy bài học.', fatal: true });
+}
+const detail = computed(() => detailData.value!);
+const t = computed(() => topic.value!);
+const lesson = computed(() => detail.value.lesson);
+const section = computed(() => detail.value.section);
+const region = computed(() => t.value.regions.find((r) => r.id === section.value.region) || null);
+
+useHead(() => ({
+  title: `${lesson.value.title} — ${section.value.short} · AI Engineering`,
+  meta: [{ name: 'description', content: lesson.value.summary || `${lesson.value.title} — ${section.value.title}` }],
+}));
+
+const tabs = computed(() => {
+  const base = [{ id: 'main', title: 'Nội dung', html: detail.value.html, toc: detail.value.toc }];
+  const extras = (detail.value.extras || []).map((e: any) => ({ id: e.id, title: e.title, html: e.html, toc: e.toc }));
+  return [...base, ...extras];
+});
+const activeTab = ref('main');
+watch(
+  () => route.query.extra,
+  (extra) => {
+    const id = typeof extra === 'string' ? extra : '';
+    activeTab.value = id && tabs.value.some((tab) => tab.id === id) ? id : 'main';
+  },
+  { immediate: true }
+);
+const active = computed(() => tabs.value.find((tab) => tab.id === activeTab.value) || tabs.value[0]);
+const tocItems = computed(() => (active.value?.toc || []).filter((item: any) => item.level === 2 || item.level === 3));
+
+function selectTab(id: string) {
+  activeTab.value = id;
+  const query = { ...route.query };
+  if (id === 'main') delete query.extra;
+  else query.extra = id;
+  router.replace({ query, hash: route.hash });
+}
+
+const done = computed(() => isCompleted('ai-engineering', lesson.value.uid));
+const completeBusy = ref(false);
+const autoCompletedFor = ref<string | null>(null);
+
+async function updateCompletion(next: boolean, auto = false) {
+  if (completeBusy.value) return;
+  completeBusy.value = true;
+  try {
+    await toggleComplete('ai-engineering', lesson.value.uid, next);
+    if (next) show(auto ? 'Đã tự đánh dấu hoàn thành vì bạn đã đọc hết bài.' : 'Đã đánh dấu hoàn thành bài học.');
+    else show('Đã bỏ đánh dấu hoàn thành.');
+  } catch (err: any) {
+    if (auto) autoCompletedFor.value = null;
+    show(errorMessage(err, 'Không cập nhật được tiến độ.'), 'error');
+  } finally {
+    completeBusy.value = false;
+  }
+}
+function toggleDone() {
+  updateCompletion(!done.value);
+}
+function maybeAutoComplete(scale: number, maxScroll: number) {
+  if (maxScroll <= 240 || scale < 0.985) return;
+  if (done.value || completeBusy.value) return;
+  const uid = lesson.value.uid;
+  if (autoCompletedFor.value === uid) return;
+  autoCompletedFor.value = uid;
+  void updateCompletion(true, true);
+}
+
+onMounted(() => {
+  recordVisit('ai-engineering', lesson.value.uid).catch(() => {});
+});
+
+const sectionStatsValue = computed(() => sectionStats(section.value, 'ai-engineering', progress.value));
+
+function lessonRowClass(l: any) {
+  const entry = progress.value.lessons?.['ai-engineering']?.[l.uid];
+  return {
+    'is-done': Boolean(entry?.completedAt),
+    'is-visited': Boolean(entry?.visitedAt) && !entry?.completedAt,
+  };
+}
+
+const resourceGroups = computed(() => {
+  const groups = new Map<string, any[]>();
+  for (const f of detail.value.resources?.files || []) {
+    const first = f.p.includes('/') ? f.p.split('/')[0] : '';
+    const key = first === 'code' ? 'code' : first === 'outputs' ? 'outputs' : 'other';
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key)!.push(f);
+  }
+  const meta: Record<string, { label: string; order: number }> = {
+    code: { label: 'Mã thực hành', order: 1 },
+    outputs: { label: 'Mẫu kèm theo', order: 2 },
+    other: { label: 'Tệp khác', order: 3 },
+  };
+  return [...groups.entries()]
+    .map(([key, items]) => ({ key, ...meta[key], items }))
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+});
+
+function resourceHref(rel: string) {
+  return `/api/resources/${t.value.id}/${section.value.id}/${lesson.value.id}/${encodePath(rel)}`;
+}
+
+// ---------- reading progress & TOC scroll spy ----------
+const proseRef = ref<HTMLElement | null>(null);
+const readingScale = ref(0);
+const activeHeading = ref('');
+let ticking = false;
+let userScrolled = false;
+function handleLessonScroll() {
+  userScrolled = true;
+  updateScroll();
+}
+function updateScroll() {
+  if (ticking) return;
+  ticking = true;
+  requestAnimationFrame(() => {
+    ticking = false;
+    const doc = document.documentElement;
+    const max = doc.scrollHeight - window.innerHeight;
+    readingScale.value = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 1;
+    if (userScrolled) maybeAutoComplete(readingScale.value, max);
+    const headings = proseRef.value ? Array.from(proseRef.value.querySelectorAll('h2[id], h3[id]')) : [];
+    let current = '';
+    for (const h of headings) {
+      if (h.getBoundingClientRect().top <= 130) current = h.id;
+      else break;
+    }
+    activeHeading.value = current || (headings[0]?.id || '');
+  });
+}
+onMounted(() => {
+  updateScroll();
+  window.addEventListener('scroll', handleLessonScroll, { passive: true });
+  window.addEventListener('resize', updateScroll);
+});
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', handleLessonScroll);
+  window.removeEventListener('resize', updateScroll);
+});
+watch(() => lesson.value.uid, () => {
+  userScrolled = false;
+  autoCompletedFor.value = null;
+  updateScroll();
+});
+
+// ---------- markdown interactions: copy, lightbox, diagrams ----------
+let mermaidPromise: Promise<any> | null = null;
+async function getMermaid() {
+  if (!mermaidPromise) {
+    mermaidPromise = import('mermaid').then((mod: any) => {
+      const mermaid = mod.default || mod;
+      mermaid.initialize({
+        startOnLoad: false,
+        securityLevel: 'strict',
+        theme: 'base',
+        fontFamily: 'Be Vietnam Pro, sans-serif',
+        themeVariables: {
+          darkMode: true,
+          background: '#1A2131',
+          primaryColor: '#2C3852',
+          primaryTextColor: '#F2EFE9',
+          primaryBorderColor: '#52617F',
+          lineColor: '#AEB8CC',
+          secondaryColor: '#303A52',
+          tertiaryColor: '#1F2637',
+          fontSize: '14px',
+        },
+      });
+      return mermaid;
+    });
+  }
+  return mermaidPromise;
+}
+
+let diagramRun = 0;
+async function renderDiagrams() {
+  if (!import.meta.client) return;
+  const root = proseRef.value;
+  if (!root) return;
+  const figures = Array.from(root.querySelectorAll<HTMLElement>('[data-diagram]'));
+  if (!figures.length) return;
+  const run = ++diagramRun;
+  let mermaid: any;
+  try {
+    mermaid = await getMermaid();
+  } catch {
+    return;
+  }
+  let idx = 0;
+  for (const fig of figures) {
+    const canvas = fig.querySelector('.diagram-canvas') as HTMLElement | null;
+    const src = fig.querySelector('.diagram-src')?.textContent || '';
+    if (!canvas || canvas.querySelector('svg') || canvas.dataset.rendering === '1') continue;
+    canvas.dataset.rendering = '1';
+    try {
+      const result = await mermaid.render(`mmd-${run}-${idx++}`, src);
+      if (run !== diagramRun) return;
+      canvas.innerHTML = result.svg;
+      canvas.dataset.ready = '1';
+    } catch (err: any) {
+      if (run !== diagramRun) return;
+      const pre = document.createElement('pre');
+      pre.className = 'diagram-error';
+      pre.textContent = `Không vẽ được sơ đồ: ${err?.message || 'lỗi cú pháp Mermaid'}`;
+      canvas.replaceChildren(pre);
+    } finally {
+      delete canvas.dataset.rendering;
+    }
+  }
+}
+
+async function copyText(text: string, btn: HTMLElement | null, doneLabel = 'Đã sao chép') {
+  let ok = false;
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    }
+  } catch {
+    ok = false;
+  }
+  if (!ok) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      ok = document.execCommand('copy');
+    } catch {
+      ok = false;
+    }
+    ta.remove();
+  }
+  if (!ok) {
+    show('Không sao chép được — hãy chọn văn bản thủ công.', 'error');
+    return;
+  }
+  if (btn) {
+    const label = btn.querySelector('.copy-label');
+    const original = label ? label.textContent : btn.textContent;
+    if (label) label.textContent = doneLabel;
+    else if (btn.classList.contains('mini-btn')) {
+      const prev = btn.textContent;
+      btn.textContent = doneLabel;
+      setTimeout(() => { btn.textContent = prev; }, 1500);
+    }
+    btn.classList.add('is-copied');
+    setTimeout(() => {
+      if (label && original) label.textContent = original;
+      btn.classList.remove('is-copied');
+    }, 1600);
+  }
+  show('Đã sao chép vào bộ nhớ tạm.');
+}
+
+function onProseClick(e: MouseEvent) {
+  const target = e.target as HTMLElement | null;
+  if (!target) return;
+
+  const copyBtn = target.closest('[data-copy-code]') as HTMLElement | null;
+  if (copyBtn) {
+    const figure = copyBtn.closest('.codeblock');
+    const code = figure?.querySelector('.code-body pre')?.textContent || '';
+    copyText(code, copyBtn);
+    return;
+  }
+  const diagCopy = target.closest('[data-diagram-copy]') as HTMLElement | null;
+  if (diagCopy) {
+    const figure = diagCopy.closest('.diagram');
+    const code = figure?.querySelector('.diagram-src')?.textContent || '';
+    copyText(code, diagCopy);
+    return;
+  }
+  const diagZoom = target.closest('[data-diagram-zoom]') as HTMLElement | null;
+  if (diagZoom) {
+    const svg = diagZoom.closest('.diagram')?.querySelector('.diagram-canvas svg');
+    if (svg) openLightbox({ html: svg.outerHTML, caption: 'Sơ đồ minh hoạ — bấm để phóng to' });
+    return;
+  }
+  const lb = target.closest('[data-lightbox]') as HTMLElement | null;
+  if (lb) {
+    const img = lb.querySelector('img');
+    if (img) openLightbox({ src: img.getAttribute('src') || '', caption: lb.getAttribute('data-caption') || img.alt || '' });
+    return;
+  }
+  if (target.matches('img.zoomable')) {
+    openLightbox({ src: target.getAttribute('src') || '', caption: target.getAttribute('alt') || '' });
+  }
+}
+
+watch(
+  () => [activeTab.value, active.value?.html],
+  () => {
+    activeHeading.value = '';
+    nextTick(() => {
+      renderDiagrams();
+      updateScroll();
+    });
+  }
+);
+onMounted(() => {
+  nextTick(renderDiagrams);
+});
+</script>
+
+<template>
+  <div>
+    <div class="reading-progress" aria-hidden="true">
+      <span :style="{ transform: `scaleX(${readingScale})` }" />
+    </div>
+    <div class="lesson-layout" :style="{ '--reg': `var(--${section.color})` }">
+      <article class="lesson-main">
+        <header class="lesson-header">
+          <nav class="crumbs" aria-label="Breadcrumb">
+            <NuxtLink :to="`/topics/${t.id}`">Tổng quan</NuxtLink>
+            <span class="sep">/</span>
+            <NuxtLink :to="`/topics/${t.id}/sections/${section.id}`">
+              {{ t.sectionLabel }} {{ section.numLabel }} · {{ section.short }}
+            </NuxtLink>
+            <span class="sep">/</span>
+            <span>{{ t.lessonLabel }} {{ lesson.numLabel }}</span>
+          </nav>
+          <p class="eyebrow" :style="{ color: `var(--${section.color})` }">
+            {{ t.sectionLabel }} {{ section.numLabel }} · {{ region?.name }}
+          </p>
+          <h1>{{ lesson.title }}</h1>
+          <p v-if="lesson.summary" class="lesson-summary">{{ lesson.summary }}</p>
+          <div class="lesson-meta-row">
+            <span v-if="lesson.type" class="chip">{{ lesson.type }}</span>
+            <span v-if="lesson.language" class="chip">{{ lesson.language }}</span>
+            <span class="chip"><UiIcon name="clock" :size="13" /> {{ formatMinutes(lesson.durationMin) }}</span>
+            <span v-if="lesson.prereq" class="chip">Tiên quyết · {{ lesson.prereq }}</span>
+          </div>
+          <div class="lesson-actions-row">
+            <button
+              type="button"
+              class="complete-btn"
+              :class="{ 'is-done': done }"
+              :aria-pressed="done ? 'true' : 'false'"
+              :disabled="completeBusy"
+              title="Đánh dấu bài này đã học xong (tự động khi cuộn hết bài)"
+              @click="toggleDone"
+            >
+              <span class="cb-check" aria-hidden="true"><UiIcon name="check" :size="12" /></span>
+              <span>{{ done ? 'Đã học xong' : 'Đánh dấu đã học xong' }}</span>
+            </button>
+            <a
+              v-if="lesson.originalUrl"
+              class="btn btn--ghost btn--sm"
+              :href="lesson.originalUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <UiIcon name="external" :size="14" /> Bản gốc tiếng Anh
+            </a>
+            <a v-if="detail.resources?.files?.length" class="btn btn--ghost btn--sm" href="#tai-nguyen">
+              <UiIcon name="book" :size="14" /> Mã &amp; mẫu kèm theo
+            </a>
+            <a v-if="detail.quiz?.questions?.length" class="btn btn--ghost btn--sm" href="#quiz">
+              <UiIcon name="check" :size="14" /> Tự kiểm tra ({{ detail.quiz.questions.length }})
+            </a>
+          </div>
+          <p class="complete-hint">Mẹo: cuộn hết nội dung bài cũng sẽ tự đánh dấu hoàn thành.</p>
+          <div v-if="tabs.length > 1" class="lesson-tabs" role="tablist" aria-label="Trang trong bài">
+            <button
+              v-for="tab in tabs"
+              :key="tab.id"
+              type="button"
+              role="tab"
+              class="lesson-tab"
+              :class="{ 'is-active': tab.id === activeTab }"
+              :aria-selected="tab.id === activeTab"
+              @click="selectTab(tab.id)"
+            >
+              {{ tab.title }}
+            </button>
+          </div>
+        </header>
+
+        <details v-if="tocItems.length" class="toc-mobile">
+          <summary>Mục lục bài học</summary>
+          <ul class="toc-list">
+            <li v-for="item in tocItems" :key="item.id">
+              <a :class="`lvl-${item.level}`" :href="`#${item.id}`">{{ item.text }}</a>
+            </li>
+          </ul>
+        </details>
+
+        <div
+          ref="proseRef"
+          class="prose"
+          v-html="active.html"
+          @click="onProseClick"
+        />
+
+        <QuizPanel
+          v-if="activeTab === 'main' && detail.quiz?.questions?.length"
+          :questions="detail.quiz.questions"
+          :note="`${detail.quiz.questions.length} câu hỏi gốc tiếng Anh từ khoá học.`"
+        />
+
+        <section v-if="activeTab === 'main' && detail.resources?.files?.length" class="lesson-resources" aria-label="Tài nguyên bài học">
+          <details class="res-card" id="tai-nguyen">
+            <summary>
+              Mã thực hành &amp; mẫu kèm theo
+              <span class="res-count">{{ detail.resources.files.length }} tệp</span>
+            </summary>
+            <div v-for="group in resourceGroups" :key="group.key" class="res-group">
+              <div class="res-group-title"><UiIcon name="layers" :size="12" /> {{ group.label }}</div>
+              <ul class="res-files">
+                <li v-for="f in group.items" :key="f.p">
+                  <a class="res-file" :href="resourceHref(f.p)" target="_blank" rel="noopener noreferrer">
+                    <span class="res-path">{{ f.p }}</span>
+                    <span class="res-size">{{ humanSize(f.size) }}</span>
+                  </a>
+                </li>
+              </ul>
+            </div>
+          </details>
+        </section>
+
+        <nav v-if="detail.prev || detail.next" class="lesson-nav" :class="{ 'lesson-nav--one': !(detail.prev && detail.next) }" aria-label="Bài trước và bài sau">
+          <NuxtLink v-if="detail.prev" :to="topicLessonRoute(t.id, section.id, detail.prev.id)">
+            <span class="ln-arrow"><UiIcon name="arrow-left" :size="18" /></span>
+            <span><small>Bài trước</small><strong>{{ detail.prev.numLabel }} · {{ detail.prev.title }}</strong></span>
+          </NuxtLink>
+          <NuxtLink v-if="detail.next" class="ln-next" :to="topicLessonRoute(t.id, section.id, detail.next.id)">
+            <span class="ln-arrow"><UiIcon name="arrow-right" :size="18" /></span>
+            <span><small>Bài sau</small><strong>{{ detail.next.numLabel }} · {{ detail.next.title }}</strong></span>
+          </NuxtLink>
+        </nav>
+
+        <footer class="site-footer">
+          <span>{{ t.sectionLabel }} {{ section.numLabel }} · {{ t.lessonLabel }} {{ lesson.numLabel }}/{{ section.lessonCount }}</span>
+          <NuxtLink :to="`/topics/${t.id}/sections/${section.id}`">← Danh sách {{ t.sectionLabel.toLowerCase() }}</NuxtLink>
+        </footer>
+      </article>
+
+      <aside class="lesson-aside" aria-label="Mục lục và bài trong chương">
+        <nav v-if="tocItems.length" class="toc-card" aria-label="Mục lục">
+          <div class="toc-title">Mục lục</div>
+          <ul class="toc-list">
+            <li v-for="item in tocItems" :key="item.id">
+              <a
+                :class="[`lvl-${item.level}`, { 'is-active': activeHeading === item.id }]"
+                :href="`#${item.id}`"
+              >{{ item.text }}</a>
+            </li>
+          </ul>
+        </nav>
+        <div class="phase-mini">
+          <NuxtLink class="phase-mini-head" :to="`/topics/${t.id}/sections/${section.id}`">
+            <span>{{ t.sectionLabel }} {{ section.numLabel }} · {{ section.short }}</span>
+            <span>{{ sectionStatsValue.done }}/{{ section.lessonCount }} bài</span>
+          </NuxtLink>
+          <div class="bar"><i :style="{ width: sectionStatsValue.pct + '%' }" /></div>
+          <ul class="phase-mini-list">
+            <li v-for="l in section.lessons" :key="l.id">
+              <NuxtLink
+                class="pmini-item"
+                :class="[{ 'is-current': l.id === lesson.id }, lessonRowClass(l)]"
+                :to="topicLessonRoute(t.id, section.id, l.id)"
+              >
+                <span class="pmini-dot" />
+                <span class="pmini-num">{{ l.numLabel }}</span>
+                <span class="pmini-title">{{ l.title }}</span>
+              </NuxtLink>
+            </li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </div>
+</template>

@@ -1,0 +1,11 @@
+schema: 1
+id: generative-ai
+legacyId: phase-08-generative-ai
+numLabel: "08"
+title: AI tạo sinh
+short: AI tạo sinh
+description: Tạo ảnh, video, âm thanh, 3D và nhiều hơn thế.
+prereq: Phase 02, Phase 03 và Phase 07 bài 14 (tự xây dựng transformer).
+startCommand: python3
+  phase-08-generative-ai/01-generative-models-taxonomy-history/code/main.py
+order: 8

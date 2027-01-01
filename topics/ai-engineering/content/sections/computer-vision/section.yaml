@@ -1,0 +1,11 @@
+schema: 1
+id: computer-vision
+legacyId: phase-04-computer-vision
+numLabel: "04"
+title: Thị giác máy tính
+short: Thị giác máy tính
+description: Từ pixel đến hiểu hình ảnh, video và 3D.
+prereq: Phase 01 bài 12 (Phép toán tensor) và Phase 03 bài 11 (Giới thiệu
+  PyTorch). Demo đầu chỉ cần NumPy.
+startCommand: python3 phase-04-computer-vision/01-image-fundamentals/code/main.py
+order: 4

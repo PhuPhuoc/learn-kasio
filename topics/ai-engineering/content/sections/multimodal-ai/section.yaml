@@ -1,0 +1,10 @@
+schema: 1
+id: multimodal-ai
+legacyId: phase-12-multimodal-ai
+numLabel: "12"
+title: AI đa phương thức
+short: Đa phương thức
+description: Mô hình nhìn, nghe, đọc và suy luận qua nhiều phương thức.
+prereq: Phase 07 (Transformer) và Phase 04 (Thị giác máy tính).
+startCommand: python3 phase-12-multimodal-ai/01-vision-transformer-patch-tokens/code/main.py
+order: 12

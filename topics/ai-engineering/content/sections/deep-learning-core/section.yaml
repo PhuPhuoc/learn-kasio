@@ -1,0 +1,12 @@
+schema: 1
+id: deep-learning-core
+legacyId: phase-03-deep-learning-core
+numLabel: "03"
+title: Nền tảng học sâu
+short: Học sâu
+description: Mạng nơ-ron từ nguyên lý đầu tiên; chưa dùng framework cho đến khi
+  tự viết một cái.
+prereq: Phase 01 (bài Trực giác đại số tuyến tính); nên học Phase 02 trước để
+  quen thuật ngữ đánh giá mô hình.
+startCommand: python3 phase-03-deep-learning-core/01-the-perceptron/code/perceptron.py
+order: 3

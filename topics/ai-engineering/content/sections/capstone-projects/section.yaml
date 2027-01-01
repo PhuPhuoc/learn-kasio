@@ -1,0 +1,11 @@
+schema: 1
+id: capstone-projects
+legacyId: phase-19-capstone-projects
+numLabel: "19"
+title: Dự án tổng hợp (Capstone)
+short: Capstone
+description: Chứng minh những gì đã học bằng các dự án quy mô portfolio.
+prereq: Chọn dự án phù hợp với các phase bạn đã hoàn thành; mỗi dự án ghi rõ
+  phase cần có.
+startCommand: python3 phase-19-capstone-projects/01-terminal-native-coding-agent/code/main.py
+order: 19

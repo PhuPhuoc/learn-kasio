@@ -1,0 +1,11 @@
+schema: 1
+id: speech-and-audio
+legacyId: phase-06-speech-and-audio
+numLabel: "06"
+title: Giọng nói & âm thanh
+short: Giọng nói & âm thanh
+description: "Nửa còn lại của giao tiếp loài người: nghe, hiểu và nói."
+prereq: Vector, ma trận và xác suất ở Phase 01. Demo đầu chỉ dùng thư viện chuẩn
+  Python.
+startCommand: python3 phase-06-speech-and-audio/01-audio-fundamentals/code/main.py
+order: 6

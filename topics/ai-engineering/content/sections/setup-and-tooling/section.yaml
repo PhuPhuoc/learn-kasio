@@ -1,0 +1,11 @@
+schema: 1
+id: setup-and-tooling
+legacyId: phase-00-setup-and-tooling
+numLabel: "00"
+title: Thiết lập môi trường & công cụ
+short: Thiết lập môi trường
+description: Chuẩn bị môi trường để học mọi phần phía sau.
+prereq: Không cần điều kiện tiên quyết. Cần Git và Python 3.11 trở lên.
+startCommand: python3
+  phase-00-setup-and-tooling/01-dev-environment/code/verify.py --route beginner
+order: 0
