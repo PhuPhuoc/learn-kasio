@@ -47,7 +47,7 @@
   --radius: 12px;
   --radius-lg: 18px;
   --rail-w: 256px;
-  --rail-collapsed-w: 64px;
+  --rail-collapsed-w: 0px;
   --shadow-pop: 0 28px 80px rgba(4, 8, 18, 0.6);
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 }

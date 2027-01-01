@@ -30,13 +30,16 @@ const topicCards = computed(() =>
     const total = topic.stats?.lessons || 0;
     const pct = total ? Math.round((done / total) * 100) : 0;
     let continueUrl = `/topics/${topic.id}`;
-    let continueLabel = 'Vào chủ đề';
+    let continueLabel = done > 0 ? 'Tiếp tục học' : 'Vào chủ đề';
     const lastLesson = state.value.lastLesson;
     if (lastLesson && lastLesson.topicId === topic.id) {
+      const lastEntry = state.value.lessons?.[topic.id]?.[lastLesson.lessonId];
       const [sectionId, ...rest] = lastLesson.lessonId.split('/');
       const lessonId = rest.join('/');
-      continueUrl = `/topics/${topic.id}/sections/${sectionId}/lessons/${lessonId}`;
-      continueLabel = 'Tiếp tục học';
+      if (!lastEntry?.completedAt && sectionId && lessonId) {
+        continueUrl = `/topics/${topic.id}/sections/${sectionId}/lessons/${lessonId}`;
+        continueLabel = 'Tiếp tục học';
+      }
     }
     return { ...topic, done, total, pct, continueUrl, continueLabel };
   })

@@ -33,7 +33,7 @@ export default defineNuxtConfig({
       script: [
         {
           tagPosition: 'head',
-          innerHTML: "document.documentElement.classList.add('js');try{if(localStorage.getItem('kasio-rail-collapsed')==='1')document.documentElement.classList.add('rail-collapsed')}catch(e){}",
+          innerHTML: "document.documentElement.classList.add('js');try{if(localStorage.getItem('kasio-rail-collapsed')==='1')document.documentElement.classList.add('rail-collapsed');var k=Number(localStorage.getItem('kasio-rail-width'));if(k>=220&&window.innerWidth>=1024){var m=Math.min(640,Math.max(220,Math.floor(window.innerWidth*0.42)));document.documentElement.style.setProperty('--rail-w',Math.min(m,Math.max(220,k))+'px')}}catch(e){}",
         },
       ],
     },

@@ -70,15 +70,29 @@ export function topicLessonRoute(topicId: string, sectionId: string, lessonId: s
 export function continueInfo(topic: any, progress: ProgressData) {
   if (!topic) return null;
   const lessonRoute = (section: any, lesson: any) => topicLessonRoute(topic.id, section.id, lesson.id);
-  // 1) last visited lesson in this topic
+  // 1) last visited lesson in this topic, only while still unfinished
   const last = progress.lastLesson;
   if (last && last.topicId === topic.id) {
+    let lastMatch = null;
     for (const s of topic.sections || []) {
       for (const l of s.lessons || []) {
-        const uid = l.uid || `${s.id}/${l.id}`;
-        if (uid === last.lessonId) {
-          return { section: s, lesson: l, route: lessonRoute(s, l), resume: true };
+        if ((l.uid || `${s.id}/${l.id}`) === last.lessonId) {
+          lastMatch = { section: s, lesson: l };
+          break;
         }
+      }
+      if (lastMatch) break;
+    }
+    if (lastMatch) {
+      const uid = lastMatch.lesson.uid || `${lastMatch.section.id}/${lastMatch.lesson.id}`;
+      if (!isLessonDone(progress, topic.id, uid)) {
+        return {
+          section: lastMatch.section,
+          lesson: lastMatch.lesson,
+          route: lessonRoute(lastMatch.section, lastMatch.lesson),
+          resume: true,
+          allDone: false,
+        };
       }
     }
   }
@@ -87,7 +101,7 @@ export function continueInfo(topic: any, progress: ProgressData) {
     for (const l of s.lessons || []) {
       const uid = l.uid || `${s.id}/${l.id}`;
       if (!isLessonDone(progress, topic.id, uid)) {
-        return { section: s, lesson: l, route: lessonRoute(s, l), resume: false };
+        return { section: s, lesson: l, route: lessonRoute(s, l), resume: false, allDone: false };
       }
     }
   }

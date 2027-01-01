@@ -2,8 +2,8 @@
 .lesson-layout {
   display: block;
   width: 100%;
-  max-width: 704px;
-  margin: 0 auto;
+  max-width: none;
+  margin: 0;
 }
 .lesson-main {
   min-width: 0;
@@ -42,7 +42,6 @@
 }
 .lesson-summary {
   margin: 0 0 18px;
-  max-width: 64ch;
   color: #C9D0E0;
   font-family: var(--font-read);
   font-size: 18px;
@@ -158,24 +157,15 @@
   align-items: center;
   gap: 2px;
   min-width: 0;
-  padding: 3px 3px 4px;
-  margin: -3px -3px -4px;
+  padding: 2px;
+  margin: -2px;
   overflow-x: auto;
-  scrollbar-width: thin;
-  scrollbar-color: #46546F transparent;
+  scrollbar-width: none;
   scroll-snap-type: x proximity;
   -webkit-overflow-scrolling: touch;
 }
 .toc-steps-track::-webkit-scrollbar {
-  height: 4px;
-}
-.toc-steps-track::-webkit-scrollbar-track {
-  background: transparent;
-}
-.toc-steps-track::-webkit-scrollbar-thumb {
-  border: 0;
-  border-radius: 999px;
-  background: #46546F;
+  display: none;
 }
 .toc-steps.has-overflow-right .toc-steps-track {
   -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 22px), transparent 100%);

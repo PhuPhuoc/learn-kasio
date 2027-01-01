@@ -11,7 +11,7 @@
     --rail-w: 300px;
   }
   .page {
-    padding-left: 44px;
+    padding-left: 48px;
     padding-right: 44px;
   }
   .page:not(.page--lesson) {
@@ -23,7 +23,7 @@
     --rail-w: 344px;
   }
   .page {
-    padding-left: 48px;
+    padding-left: 52px;
     padding-right: 48px;
   }
   .page:not(.page--lesson) {
@@ -33,13 +33,21 @@
 
 /* ---------- rail thu gọn / mở rộng (desktop) ---------- */
 @media (min-width: 1024px) {
-  .rail,
+  .rail {
+    transition: width 0.32s var(--ease), padding 0.32s var(--ease), border-width 0.32s var(--ease),
+      opacity 0.2s ease;
+  }
   .shell,
   .reading-progress {
-    transition: width 0.32s var(--ease), margin-left 0.32s var(--ease), left 0.32s var(--ease);
+    transition: margin-left 0.32s var(--ease), left 0.32s var(--ease);
   }
   .rail-collapsed .rail {
     width: var(--rail-collapsed-w);
+    padding: 0;
+    border-right-width: 0;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
   }
   .rail-collapsed .shell {
     margin-left: var(--rail-collapsed-w);
@@ -47,18 +55,22 @@
   .rail-collapsed .reading-progress {
     left: var(--rail-collapsed-w);
   }
-  .rail-collapsed .brand {
-    flex: 0 0 0;
-    width: 0;
-    min-width: 0;
-    margin: 0;
-    padding: 0;
+  .rail-collapsed .rail-toggle {
+    left: var(--rail-collapsed-w);
+    border-color: rgba(255, 197, 110, 0.34);
+    background: rgba(31, 38, 55, 0.92);
+    color: var(--accent);
+    box-shadow: 0 10px 26px rgba(4, 8, 18, 0.35);
+  }
+  .rail-collapsed .rail-toggle:hover {
+    border-color: var(--accent);
+    background: rgba(48, 58, 82, 0.92);
+    color: var(--accent);
+  }
+  .rail-collapsed .rail-resizer {
+    left: calc(var(--rail-collapsed-w) - 6px);
     opacity: 0;
     pointer-events: none;
-  }
-  .rail-collapsed .rail-head {
-    justify-content: center;
-    gap: 0;
   }
   .rail-collapsed .rail-body {
     opacity: 0;
@@ -75,10 +87,6 @@
 
 /* ---------- responsive ---------- */
 @media (max-width: 1120px) {
-  .page {
-    padding-left: 28px;
-    padding-right: 28px;
-  }
   .dash-hero {
     gap: 26px;
   }
@@ -112,12 +120,6 @@
   .toc-steps {
     position: static;
     box-shadow: none;
-  }
-  .toc-steps-track {
-    scrollbar-width: none;
-  }
-  .toc-steps-track::-webkit-scrollbar {
-    display: none;
   }
   .page {
     padding: 26px 24px 76px;
@@ -329,7 +331,6 @@
     font-size: clamp(27px, 7.6vw, 34px);
   }
   .lesson-summary {
-    padding-left: 12px;
     font-size: 16.5px;
   }
   .lesson-actions-row {

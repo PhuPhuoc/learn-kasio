@@ -6,10 +6,100 @@ const { state: progress, load: loadProgress } = useProgress();
 const { active, lightbox, closeModal, closeLightbox, openMap, openPalette } = useAiModals();
 if (user.value) await loadProgress();
 
+const RAIL_WIDTH_KEY = 'kasio-rail-width';
+const RAIL_MIN_WIDTH = 220;
+const RAIL_MAX_WIDTH = 640;
+const RAIL_MAX_RATIO = 0.42;
+
 const collapsed = ref(false);
+const railWidth = ref(256);
+const railMax = ref(RAIL_MAX_WIDTH);
+const railResizing = ref(false);
 const railBody = ref<HTMLElement | null>(null);
 const railEl = ref<HTMLElement | null>(null);
 const gloss = ref<{ text: string; left: number; top: number } | null>(null);
+let preferredRailWidth = 0;
+let stopRailResize: (() => void) | null = null;
+
+function maxRailWidth() {
+  return Math.max(RAIL_MIN_WIDTH, Math.min(RAIL_MAX_WIDTH, Math.floor(window.innerWidth * RAIL_MAX_RATIO)));
+}
+function clampRailWidth(width: number) {
+  return Math.round(Math.min(maxRailWidth(), Math.max(RAIL_MIN_WIDTH, width)));
+}
+function applyRailWidth(width: number) {
+  const max = maxRailWidth();
+  railMax.value = max;
+  const clamped = Math.round(Math.min(max, Math.max(RAIL_MIN_WIDTH, width)));
+  railWidth.value = clamped;
+  document.documentElement.style.setProperty('--rail-w', `${clamped}px`);
+}
+function rememberRailWidth() {
+  if (preferredRailWidth <= 0) return;
+  try {
+    localStorage.setItem(RAIL_WIDTH_KEY, String(preferredRailWidth));
+  } catch {}
+}
+function setRailWidth(width: number) {
+  preferredRailWidth = clampRailWidth(width);
+  applyRailWidth(preferredRailWidth);
+  rememberRailWidth();
+}
+function syncRailMetrics() {
+  railMax.value = maxRailWidth();
+  if (preferredRailWidth > 0) {
+    applyRailWidth(preferredRailWidth);
+  } else if (railEl.value) {
+    railWidth.value = Math.round(railEl.value.getBoundingClientRect().width);
+  }
+}
+function startRailResize(e: PointerEvent) {
+  if (railResizing.value || e.button !== 0 || window.innerWidth < 1024) return;
+  const handle = e.currentTarget as HTMLElement;
+  const startX = e.clientX;
+  const startWidth = railEl.value?.getBoundingClientRect().width || railWidth.value;
+  e.preventDefault();
+  preferredRailWidth = clampRailWidth(startWidth);
+  railResizing.value = true;
+  document.documentElement.classList.add('rail-resizing');
+  try {
+    handle.setPointerCapture(e.pointerId);
+  } catch {}
+  function cleanup() {
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', finish);
+    window.removeEventListener('pointercancel', finish);
+    stopRailResize = null;
+    railResizing.value = false;
+    document.documentElement.classList.remove('rail-resizing');
+    rememberRailWidth();
+  }
+  function onMove(ev: PointerEvent) {
+    if (ev.pointerId !== e.pointerId) return;
+    preferredRailWidth = clampRailWidth(startWidth + (ev.clientX - startX));
+    applyRailWidth(preferredRailWidth);
+  }
+  function finish(ev: PointerEvent) {
+    if (ev.pointerId !== e.pointerId) return;
+    cleanup();
+  }
+  stopRailResize = cleanup;
+  window.addEventListener('pointermove', onMove);
+  window.addEventListener('pointerup', finish);
+  window.addEventListener('pointercancel', finish);
+}
+function onRailResizeKeydown(e: KeyboardEvent) {
+  if (window.innerWidth < 1024) return;
+  const step = e.shiftKey ? 48 : 16;
+  let next: number | null = null;
+  if (e.key === 'ArrowLeft') next = railWidth.value - step;
+  else if (e.key === 'ArrowRight') next = railWidth.value + step;
+  else if (e.key === 'Home') next = RAIL_MIN_WIDTH;
+  else if (e.key === 'End') next = maxRailWidth();
+  if (next === null) return;
+  e.preventDefault();
+  setRailWidth(next);
+}
 
 function applyCollapsed(next: boolean) {
   document.documentElement.classList.toggle('rail-collapsed', next);
@@ -26,6 +116,15 @@ function applyCollapsed(next: boolean) {
 onMounted(() => {
   collapsed.value = document.documentElement.classList.contains('rail-collapsed');
   applyCollapsed(collapsed.value);
+  try {
+    const savedWidth = Number(localStorage.getItem(RAIL_WIDTH_KEY));
+    if (Number.isFinite(savedWidth) && savedWidth >= RAIL_MIN_WIDTH) {
+      preferredRailWidth = Math.min(RAIL_MAX_WIDTH, savedWidth);
+      applyRailWidth(preferredRailWidth);
+    }
+  } catch {}
+  syncRailMetrics();
+  window.addEventListener('resize', syncRailMetrics);
   document.addEventListener('keydown', onGlobalKeydown);
   document.addEventListener('mouseover', onGlossOver);
   document.addEventListener('mouseout', onGlossOut);
@@ -35,6 +134,8 @@ onMounted(() => {
   nextTick(revealActiveInRail);
 });
 onBeforeUnmount(() => {
+  if (stopRailResize) stopRailResize();
+  window.removeEventListener('resize', syncRailMetrics);
   document.removeEventListener('keydown', onGlobalKeydown);
   document.removeEventListener('mouseover', onGlossOver);
   document.removeEventListener('mouseout', onGlossOut);
@@ -131,14 +232,13 @@ const resumeTarget = computed(() => {
   if (!topic.value) return null;
   const last = progress.value.lastLesson;
   if (!last || last.topicId !== topic.value.id) return null;
-  for (const s of topic.value.sections) {
-    for (const l of s.lessons) {
-      if ((l.uid || `${s.id}/${l.id}`) === last.lessonId) {
-        return { route: topicLessonRoute(topic.value.id, s.id, l.id), title: l.title };
-      }
-    }
-  }
-  return null;
+  const target = continueTarget.value;
+  if (!target) return null;
+  return {
+    route: target.route,
+    title: target.lesson.title,
+    kicker: target.allDone ? 'Ôn lại' : 'Đọc tiếp',
+  };
 });
 
 const regionBlocks = computed(() => {
@@ -224,18 +324,6 @@ const hoursLabel = computed(() => new Intl.NumberFormat('vi-VN').format(Math.rou
             <span class="brand-sub">Học AI · {{ totalLessonsLabel }} bài</span>
           </span>
         </NuxtLink>
-        <button
-          type="button"
-          class="rail-toggle"
-          aria-controls="site-rail"
-          :aria-expanded="collapsed ? 'false' : 'true'"
-          :aria-label="collapsed ? 'Mở thanh menu' : 'Đóng thanh menu'"
-          :title="collapsed ? 'Mở thanh menu' : 'Đóng thanh menu (thu gọn)'"
-          @click="collapsed = !collapsed"
-        >
-          <span class="icon-close"><UiIcon name="panel-left-close" :size="17" /></span>
-          <span class="icon-open"><UiIcon name="panel-left-open" :size="17" /></span>
-        </button>
       </div>
 
       <div ref="railBody" class="rail-body">
@@ -339,9 +427,8 @@ const hoursLabel = computed(() => new Intl.NumberFormat('vi-VN').format(Math.rou
 
         <div class="rail-foot">
           <NuxtLink v-if="resumeTarget" class="rail-resume" :to="resumeTarget.route">
-            <span class="rail-resume-kicker">Đọc tiếp</span>
+            <span class="rail-resume-kicker">{{ resumeTarget.kicker }}</span>
             <span class="rail-resume-title">{{ resumeTarget.title }}</span>
-            <span class="bar"><i :style="{ width: Math.min(stats.pct, 100) + '%' }" /></span>
           </NuxtLink>
           <div v-if="user" class="rail-user">
             <NuxtLink to="/account" class="rail-user-name" :title="'Tài khoản ' + user.username">
@@ -359,6 +446,35 @@ const hoursLabel = computed(() => new Intl.NumberFormat('vi-VN').format(Math.rou
         </div>
       </div>
     </aside>
+
+    <div
+      class="rail-resizer"
+      :class="{ 'is-dragging': railResizing }"
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="Kéo để điều chỉnh rộng menu"
+      :aria-valuenow="railWidth"
+      :aria-valuemin="RAIL_MIN_WIDTH"
+      :aria-valuemax="railMax"
+      :tabindex="collapsed ? -1 : 0"
+      :aria-hidden="collapsed ? 'true' : undefined"
+      @pointerdown="startRailResize"
+      @keydown="onRailResizeKeydown"
+    >
+      <span class="rail-resizer-tip">{{ railResizing ? `${railWidth}px` : 'Kéo để điều chỉnh rộng menu' }}</span>
+    </div>
+
+    <button
+      type="button"
+      class="rail-toggle"
+      aria-controls="site-rail"
+      :aria-expanded="collapsed ? 'false' : 'true'"
+      :aria-label="collapsed ? 'Mở thanh menu' : 'Đóng thanh menu'"
+      @click="collapsed = !collapsed"
+    >
+      <span class="icon-close"><UiIcon name="panel-left-close" :size="22" /></span>
+      <span class="icon-open"><UiIcon name="panel-left-open" :size="22" /></span>
+    </button>
 
     <header class="mobilebar">
       <NuxtLink class="mobile-brand" :to="`/topics/${topic?.id || 'ai-engineering'}`">KASIO <span>ĐÊM</span></NuxtLink>
