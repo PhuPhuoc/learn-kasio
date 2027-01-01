@@ -4,7 +4,7 @@ definePageMeta({ layout: 'topic-ai' });
 const route = useRoute();
 const router = useRouter();
 const { topic } = await useAiTopic();
-const { state: progress, load, toggleComplete, recordVisit, isCompleted } = useProgress();
+const { load, toggleComplete, recordVisit, isCompleted } = useProgress();
 await load();
 const { openLightbox } = useAiModals();
 const { show } = useToast();
@@ -89,16 +89,6 @@ onMounted(() => {
   recordVisit('ai-engineering', lesson.value.uid).catch(() => {});
 });
 
-const sectionStatsValue = computed(() => sectionStats(section.value, 'ai-engineering', progress.value));
-
-function lessonRowClass(l: any) {
-  const entry = progress.value.lessons?.['ai-engineering']?.[l.uid];
-  return {
-    'is-done': Boolean(entry?.completedAt),
-    'is-visited': Boolean(entry?.visitedAt) && !entry?.completedAt,
-  };
-}
-
 const resourceGroups = computed(() => {
   const groups = new Map<string, any[]>();
   for (const f of detail.value.resources?.files || []) {
@@ -123,6 +113,8 @@ function resourceHref(rel: string) {
 
 // ---------- reading progress & TOC scroll spy ----------
 const proseRef = ref<HTMLElement | null>(null);
+const tocTrack = ref<HTMLElement | null>(null);
+const tocOverflow = ref({ left: false, right: false });
 const readingScale = ref(0);
 const activeHeading = ref('');
 let ticking = false;
@@ -146,17 +138,52 @@ function updateScroll() {
       if (h.getBoundingClientRect().top <= 130) current = h.id;
       else break;
     }
+    if (headings.length && max > 0 && window.scrollY >= max - 2) {
+      const last = headings[headings.length - 1];
+      if (last) current = last.id;
+    }
     activeHeading.value = current || (headings[0]?.id || '');
   });
 }
+function scrollActiveTocStep() {
+  if (!import.meta.client) return;
+  const track = tocTrack.value;
+  if (!track) return;
+  const el = track.querySelector<HTMLElement>('.toc-step.is-active');
+  if (!el) return;
+  const trackRect = track.getBoundingClientRect();
+  const elRect = el.getBoundingClientRect();
+  if (elRect.left >= trackRect.left + 8 && elRect.right <= trackRect.right - 8) return;
+  const target = track.scrollLeft + (elRect.left - trackRect.left) - (trackRect.width - elRect.width) / 2;
+  track.scrollTo({
+    left: Math.max(0, target),
+    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+  });
+}
+function updateTocOverflow() {
+  const track = tocTrack.value;
+  if (!track) return;
+  const max = track.scrollWidth - track.clientWidth;
+  tocOverflow.value = {
+    left: track.scrollLeft > 2,
+    right: max > 2 && track.scrollLeft < max - 2,
+  };
+}
+watch(activeHeading, () => nextTick(() => {
+  scrollActiveTocStep();
+  updateTocOverflow();
+}));
 onMounted(() => {
   updateScroll();
+  nextTick(updateTocOverflow);
   window.addEventListener('scroll', handleLessonScroll, { passive: true });
   window.addEventListener('resize', updateScroll);
+  window.addEventListener('resize', updateTocOverflow);
 });
 onBeforeUnmount(() => {
   window.removeEventListener('scroll', handleLessonScroll);
   window.removeEventListener('resize', updateScroll);
+  window.removeEventListener('resize', updateTocOverflow);
 });
 watch(() => lesson.value.uid, () => {
   userScrolled = false;
@@ -320,6 +347,8 @@ watch(
     nextTick(() => {
       renderDiagrams();
       updateScroll();
+      if (tocTrack.value) tocTrack.value.scrollLeft = 0;
+      updateTocOverflow();
     });
   }
 );
@@ -335,6 +364,30 @@ onMounted(() => {
     </div>
     <div class="lesson-layout" :style="{ '--reg': `var(--${section.color})` }">
       <article class="lesson-main">
+        <nav
+          v-if="tocItems.length"
+          class="toc-steps"
+          :class="{ 'has-overflow-left': tocOverflow.left, 'has-overflow-right': tocOverflow.right }"
+          aria-label="Mục lục bài học"
+        >
+          <span class="toc-steps-label">
+            <UiIcon name="list" :size="14" />
+            <span>Mục lục</span>
+          </span>
+          <div ref="tocTrack" class="toc-steps-track" @scroll.passive="updateTocOverflow">
+            <a
+              v-for="(item, index) in tocItems"
+              :key="item.id"
+              class="toc-step"
+              :class="[`lvl-${item.level}`, { 'is-active': activeHeading === item.id }]"
+              :href="`#${item.id}`"
+              :aria-current="activeHeading === item.id ? 'location' : undefined"
+            >
+              <span class="toc-step-marker" aria-hidden="true">{{ Number(index) + 1 }}</span>
+              <span class="toc-step-text">{{ item.text }}</span>
+            </a>
+          </div>
+        </nav>
         <header class="lesson-header">
           <nav class="crumbs" aria-label="Breadcrumb">
             <NuxtLink :to="`/topics/${t.id}`">Tổng quan</NuxtLink>
@@ -402,15 +455,6 @@ onMounted(() => {
           </div>
         </header>
 
-        <details v-if="tocItems.length" class="toc-mobile">
-          <summary>Mục lục bài học</summary>
-          <ul class="toc-list">
-            <li v-for="item in tocItems" :key="item.id">
-              <a :class="`lvl-${item.level}`" :href="`#${item.id}`">{{ item.text }}</a>
-            </li>
-          </ul>
-        </details>
-
         <div
           ref="proseRef"
           class="prose"
@@ -460,40 +504,6 @@ onMounted(() => {
           <NuxtLink :to="`/topics/${t.id}/sections/${section.id}`">← Danh sách {{ t.sectionLabel.toLowerCase() }}</NuxtLink>
         </footer>
       </article>
-
-      <aside class="lesson-aside" aria-label="Mục lục và bài trong chương">
-        <nav v-if="tocItems.length" class="toc-card" aria-label="Mục lục">
-          <div class="toc-title">Mục lục</div>
-          <ul class="toc-list">
-            <li v-for="item in tocItems" :key="item.id">
-              <a
-                :class="[`lvl-${item.level}`, { 'is-active': activeHeading === item.id }]"
-                :href="`#${item.id}`"
-              >{{ item.text }}</a>
-            </li>
-          </ul>
-        </nav>
-        <div class="phase-mini">
-          <NuxtLink class="phase-mini-head" :to="`/topics/${t.id}/sections/${section.id}`">
-            <span>{{ t.sectionLabel }} {{ section.numLabel }} · {{ section.short }}</span>
-            <span>{{ sectionStatsValue.done }}/{{ section.lessonCount }} bài</span>
-          </NuxtLink>
-          <div class="bar"><i :style="{ width: sectionStatsValue.pct + '%' }" /></div>
-          <ul class="phase-mini-list">
-            <li v-for="l in section.lessons" :key="l.id">
-              <NuxtLink
-                class="pmini-item"
-                :class="[{ 'is-current': l.id === lesson.id }, lessonRowClass(l)]"
-                :to="topicLessonRoute(t.id, section.id, l.id)"
-              >
-                <span class="pmini-dot" />
-                <span class="pmini-num">{{ l.numLabel }}</span>
-                <span class="pmini-title">{{ l.title }}</span>
-              </NuxtLink>
-            </li>
-          </ul>
-        </div>
-      </aside>
     </div>
   </div>
 </template>

@@ -8,6 +8,7 @@ if (user.value) await loadProgress();
 
 const collapsed = ref(false);
 const railBody = ref<HTMLElement | null>(null);
+const railEl = ref<HTMLElement | null>(null);
 const gloss = ref<{ text: string; left: number; top: number } | null>(null);
 
 function applyCollapsed(next: boolean) {
@@ -31,6 +32,7 @@ onMounted(() => {
   document.addEventListener('focusin', onGlossFocusIn);
   document.addEventListener('focusout', onGlossFocusOut);
   window.addEventListener('scroll', onScroll, { passive: true });
+  nextTick(revealActiveInRail);
 });
 onBeforeUnmount(() => {
   document.removeEventListener('keydown', onGlobalKeydown);
@@ -142,11 +144,69 @@ const resumeTarget = computed(() => {
 const regionBlocks = computed(() => {
   const t = topic.value;
   if (!t) return [];
+  const entries = progress.value.lessons?.[t.id] || {};
   return t.regions.map((r) => ({
     ...r,
-    sectionList: r.sections.map((id) => t.sections.find((s) => s.id === id)).filter(Boolean) as any[],
+    sectionList: r.sections
+      .map((id) => t.sections.find((s) => s.id === id))
+      .filter(Boolean)
+      .map((s: any) => {
+        const lessons = (s.lessons || []).map((l: any) => {
+          const entry = entries[l.uid || `${s.id}/${l.id}`];
+          return {
+            ...l,
+            done: Boolean(entry?.completedAt),
+            visited: Boolean(entry?.visitedAt) && !entry?.completedAt,
+          };
+        });
+        return { ...s, lessons, stats: sectionStats(s, t.id, progress.value) };
+      }),
   }));
 });
+
+const resumeSectionId = computed(() => continueTarget.value?.section?.id || topic.value?.sections?.[0]?.id || null);
+const expandedSectionId = ref<string | null>(null);
+
+function toggleSection(sectionId: string) {
+  expandedSectionId.value = expandedSectionId.value === sectionId ? null : sectionId;
+}
+function isCurrentLesson(sectionId: string, lessonId: string) {
+  return route.params.section === sectionId && route.params.lesson === lessonId;
+}
+function revealActiveInRail() {
+  if (!import.meta.client) return;
+  if (document.documentElement.classList.contains('rail-collapsed')) return;
+  const rail = railEl.value;
+  if (!rail) return;
+  const target =
+    rail.querySelector<HTMLElement>('.rail-lesson.is-current') ||
+    rail.querySelector<HTMLElement>('.rail-section.is-active .rail-section-head');
+  if (!target) return;
+  const railRect = rail.getBoundingClientRect();
+  const targetRect = target.getBoundingClientRect();
+  const topGuard = 80;
+  const bottomGuard = 40;
+  if (targetRect.top >= railRect.top + topGuard && targetRect.bottom <= railRect.bottom - bottomGuard) return;
+  const targetCenter = targetRect.top + targetRect.height / 2;
+  const desiredTop = railRect.top + railRect.height * 0.38;
+  rail.scrollTop += targetCenter - desiredTop;
+}
+
+watch(
+  () => activeSectionId.value,
+  (sectionId) => {
+    if (sectionId) expandedSectionId.value = sectionId;
+    else if (!expandedSectionId.value) expandedSectionId.value = resumeSectionId.value;
+    if (import.meta.client) nextTick(revealActiveInRail);
+  },
+  { immediate: true }
+);
+watch(
+  () => [route.params.section, route.params.lesson],
+  () => {
+    if (import.meta.client) nextTick(revealActiveInRail);
+  }
+);
 
 const totalLessonsLabel = computed(() => new Intl.NumberFormat('vi-VN').format(stats.value.total || topic.value?.stats.lessons || 0));
 const hoursLabel = computed(() => new Intl.NumberFormat('vi-VN').format(Math.round((topic.value?.stats.totalMinutes || 0) / 60)));
@@ -155,7 +215,7 @@ const hoursLabel = computed(() => new Intl.NumberFormat('vi-VN').format(Math.rou
 <template>
   <div class="topic-ai-root">
     <a class="skip-link" href="#main">Bỏ qua điều hướng</a>
-    <aside class="rail" id="site-rail" aria-label="Điều hướng AI Engineering">
+    <aside ref="railEl" class="rail" id="site-rail" aria-label="Điều hướng AI Engineering">
       <div class="rail-head">
         <NuxtLink to="/" class="brand" aria-label="Kasio — trang chủ">
           <span class="brand-mark"><UiIcon name="sparkles" :size="20" /></span>
@@ -180,13 +240,21 @@ const hoursLabel = computed(() => new Intl.NumberFormat('vi-VN').format(Math.rou
 
       <div ref="railBody" class="rail-body">
         <div class="rail-progress">
-          <div class="ring ring--rail" :style="{ '--p': stats.pct }">
-            <span class="ring-val">{{ percentLabel }}</span>
+          <div class="rail-progress-row">
+            <span class="rail-progress-count"><strong>{{ stats.done }}</strong>/{{ totalLessonsLabel }} bài học</span>
+            <span class="rail-progress-pct">{{ percentLabel }}</span>
           </div>
-          <div class="rail-progress-text">
-            <span><strong>{{ stats.done }}</strong>/{{ totalLessonsLabel }} bài</span>
-            <small>{{ remainingLabel }}</small>
+          <div
+            class="bar"
+            role="progressbar"
+            :aria-valuenow="Math.round(stats.pct)"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            :aria-label="`Tiến độ toàn khóa: ${stats.done}/${stats.total} bài`"
+          >
+            <i :style="{ width: Math.min(stats.pct, 100) + '%' }" />
           </div>
+          <small class="rail-progress-note">{{ remainingLabel }}</small>
         </div>
 
         <nav class="rail-nav" aria-label="Khám phá">
@@ -212,21 +280,58 @@ const hoursLabel = computed(() => new Intl.NumberFormat('vi-VN').format(Math.rou
               <span class="region-dot" />
               {{ region.name }}
             </div>
-            <ul class="rail-topic-list">
-              <li v-for="s in region.sectionList" :key="s.id">
-                <NuxtLink
-                  class="rail-topic"
-                  :class="{ 'is-active': activeSectionId === s.id }"
-                  :to="`/topics/${topic?.id || 'ai-engineering'}/sections/${s.id}`"
-                  :style="{ '--p': sectionStats(s, topic?.id || 'ai-engineering', progress).pct }"
-                  :title="`${s.title} · ${s.lessonCount} bài`"
-                >
-                  <span class="rail-topic-name">{{ s.short }}</span>
-                  <span class="rail-topic-meta">
-                    <span class="rail-pct" aria-hidden="true" />
-                    <span class="rail-topic-pct">{{ Math.round(sectionStats(s, topic?.id || 'ai-engineering', progress).pct) }}%</span>
-                  </span>
-                </NuxtLink>
+            <ul class="rail-section-list">
+              <li
+                v-for="s in region.sectionList"
+                :key="s.id"
+                class="rail-section"
+                :class="{ 'is-active': activeSectionId === s.id, 'is-open': expandedSectionId === s.id }"
+                :style="{ '--reg': `var(--${s.color || region.color || 'accent'})` }"
+              >
+                <div class="rail-section-head">
+                  <NuxtLink
+                    class="rail-section-link"
+                    :to="`/topics/${topic?.id || 'ai-engineering'}/sections/${s.id}`"
+                    :title="`${s.title} · ${s.stats.done}/${s.stats.total} bài`"
+                  >
+                    <span class="rail-section-name">{{ topic?.sectionLabel || 'Phase' }} {{ s.numLabel }} · {{ s.short }}</span>
+                    <span class="rail-section-count">{{ s.stats.done }}/{{ s.stats.total }}</span>
+                  </NuxtLink>
+                  <button
+                    type="button"
+                    class="rail-section-toggle"
+                    :aria-expanded="expandedSectionId === s.id ? 'true' : 'false'"
+                    :aria-controls="`rail-sec-${s.id}`"
+                    :aria-label="`${expandedSectionId === s.id ? 'Thu gọn' : 'Mở'} ${topic?.sectionLabel || 'phase'} ${s.numLabel}: ${s.short}`"
+                    @click="toggleSection(s.id)"
+                  >
+                    <UiIcon name="chevron-right" :size="14" />
+                  </button>
+                </div>
+                <div class="rail-section-bar bar" aria-hidden="true"><i :style="{ width: Math.min(s.stats.pct, 100) + '%' }" /></div>
+                <ul v-if="expandedSectionId === s.id" :id="`rail-sec-${s.id}`" class="rail-lessons">
+                  <li v-for="l in s.lessons" :key="l.id">
+                    <NuxtLink
+                      class="rail-lesson"
+                      :class="{ 'is-current': isCurrentLesson(s.id, l.id), 'is-done': l.done, 'is-visited': l.visited }"
+                      :to="topicLessonRoute(topic?.id || 'ai-engineering', s.id, l.id)"
+                      :aria-current="isCurrentLesson(s.id, l.id) ? 'page' : undefined"
+                    >
+                      <span class="rail-lesson-num">{{ l.numLabel }}</span>
+                      <span class="rail-lesson-dot" aria-hidden="true">
+                        <UiIcon v-if="l.done" name="check" :size="9" :stroke="2.4" />
+                      </span>
+                      <span class="rail-lesson-body">
+                        <span class="rail-lesson-title">{{ l.title }}</span>
+                        <span class="rail-lesson-time">
+                          <UiIcon name="clock" :size="11" />
+                          {{ formatMinutes(l.durationMin) }}
+                        </span>
+                      </span>
+                      <span class="visually-hidden">{{ l.done ? ' — đã học xong' : l.visited ? ' — đã đọc' : '' }}</span>
+                    </NuxtLink>
+                  </li>
+                </ul>
               </li>
             </ul>
           </div>
