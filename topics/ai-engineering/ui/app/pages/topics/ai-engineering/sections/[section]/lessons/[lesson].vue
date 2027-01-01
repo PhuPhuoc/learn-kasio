@@ -76,8 +76,8 @@ async function updateCompletion(next: boolean, auto = false) {
 function toggleDone() {
   updateCompletion(!done.value);
 }
-function maybeAutoComplete(scale: number, maxScroll: number) {
-  if (maxScroll <= 240 || scale < 0.985) return;
+function maybeAutoComplete(maxScroll: number) {
+  if (maxScroll <= 240 || window.scrollY < maxScroll - 2) return;
   if (done.value || completeBusy.value) return;
   const uid = lesson.value.uid;
   if (autoCompletedFor.value === uid) return;
@@ -119,8 +119,46 @@ const readingScale = ref(0);
 const activeHeading = ref('');
 let ticking = false;
 let userScrolled = false;
-function handleLessonScroll() {
+let lastScrollY = 0;
+let scrollGuardUntil = 0;
+
+function markUserScroll() {
   userScrolled = true;
+  scrollGuardUntil = 0;
+}
+function onLessonWheel(e: WheelEvent) {
+  if (e.defaultPrevented || e.ctrlKey || e.deltaY <= 0) return;
+  markUserScroll();
+}
+function onLessonTouchMove() {
+  markUserScroll();
+}
+function onLessonKeydown(e: KeyboardEvent) {
+  if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+  const target = e.target as HTMLElement | null;
+  if (target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+  if (e.key === ' ' && target?.closest?.('button, a, [role="button"]')) return;
+  if (e.key === ' ' && e.shiftKey) return;
+  if (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === 'End' || e.key === ' ' || e.key === 'Spacebar') {
+    markUserScroll();
+  }
+}
+function onLessonPointerDown(e: PointerEvent) {
+  const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+  if (scrollbarWidth > 0 && e.clientX >= window.innerWidth - scrollbarWidth && e.target === document.documentElement) {
+    markUserScroll();
+  }
+}
+function onLessonAnchorClick(e: MouseEvent) {
+  const link = (e.target as Element | null)?.closest?.('a[href^="#"]');
+  if (!link || (link.getAttribute('href') || '').length <= 1) return;
+  userScrolled = false;
+  scrollGuardUntil = performance.now() + 1200;
+}
+function handleLessonScroll() {
+  const y = window.scrollY;
+  if (y > lastScrollY + 1 && performance.now() >= scrollGuardUntil) userScrolled = true;
+  lastScrollY = y;
   updateScroll();
 }
 function updateScroll() {
@@ -131,7 +169,7 @@ function updateScroll() {
     const doc = document.documentElement;
     const max = doc.scrollHeight - window.innerHeight;
     readingScale.value = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 1;
-    if (userScrolled) maybeAutoComplete(readingScale.value, max);
+    if (userScrolled) maybeAutoComplete(max);
     const headings = proseRef.value ? Array.from(proseRef.value.querySelectorAll('h2[id], h3[id]')) : [];
     let current = '';
     for (const h of headings) {
@@ -174,20 +212,36 @@ watch(activeHeading, () => nextTick(() => {
   updateTocOverflow();
 }));
 onMounted(() => {
+  lastScrollY = window.scrollY;
+  scrollGuardUntil = performance.now() + 350;
   updateScroll();
   nextTick(updateTocOverflow);
   window.addEventListener('scroll', handleLessonScroll, { passive: true });
+  window.addEventListener('wheel', onLessonWheel, { passive: true });
+  window.addEventListener('touchmove', onLessonTouchMove, { passive: true });
+  window.addEventListener('keydown', onLessonKeydown);
+  document.addEventListener('pointerdown', onLessonPointerDown, { passive: true });
+  document.addEventListener('click', onLessonAnchorClick, true);
   window.addEventListener('resize', updateScroll);
   window.addEventListener('resize', updateTocOverflow);
 });
 onBeforeUnmount(() => {
   window.removeEventListener('scroll', handleLessonScroll);
+  window.removeEventListener('wheel', onLessonWheel);
+  window.removeEventListener('touchmove', onLessonTouchMove);
+  window.removeEventListener('keydown', onLessonKeydown);
+  document.removeEventListener('pointerdown', onLessonPointerDown);
+  document.removeEventListener('click', onLessonAnchorClick, true);
   window.removeEventListener('resize', updateScroll);
   window.removeEventListener('resize', updateTocOverflow);
 });
 watch(() => lesson.value.uid, () => {
   userScrolled = false;
   autoCompletedFor.value = null;
+  if (import.meta.client) {
+    lastScrollY = window.scrollY;
+    scrollGuardUntil = performance.now() + 350;
+  }
   updateScroll();
 });
 
