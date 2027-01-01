@@ -7,6 +7,7 @@ const icons: Record<string, string> = {
   sparkles: '<path d="m12 3 1.9 5.6L19.5 10l-5.6 1.4L12 17l-1.9-5.6L4.5 10l5.6-1.4z"/><path d="M19 15.5 19.7 17.3 21.5 18l-1.8.7L19 20.5l-.7-1.8L16.5 18l1.8-.7z"/><path d="M5 15.5 5.6 17 7 17.6 5.6 18.2 5 19.7l-.6-1.5L3 17.6l1.4-.6z"/>',
   map: '<path d="M3 6.5 9 3.5l6 3 6-3v14l-6 3-6-3-6 3z"/><path d="M9 3.5v14"/><path d="M15 6.5v14"/>',
   search: '<circle cx="11" cy="11" r="7.5"/><path d="m20.5 20.5-4.2-4.2"/>',
+  code: '<path d="m8 6-5 6 5 6"/><path d="m16 6 5 6-5 6"/><path d="m14 3-4 18"/>',
   layers: '<path d="m12 2.5 9.5 5-9.5 5-9.5-5z"/><path d="m2.5 12.5 9.5 5 9.5-5"/><path d="m2.5 17 9.5 5 9.5-5"/>',
   check: '<path d="m4.5 12.5 5 5 10-11"/>',
   copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',

@@ -34,8 +34,7 @@ Use these endpoints rather than reading files or querying SQLite directly:
 | `POST /api/progress/visit` | record lesson visit |
 | `POST /api/progress/complete` | mark/unmark lesson complete (`{topicId, lessonId, completed}`) |
 | `POST /api/progress/import` | import legacy progress JSON |
-| `GET /api/search?q=...` | authenticated FTS search |
-| `GET /api/resources/...` | protected lesson resources/code |
+| `GET /api/resources/...` | protected lesson resources/code (`?preview=1` for prebuilt code preview) |
 | `GET /api/media/...` | protected + optimized media |
 
 - `useRequestHeaders(['cookie'])` on the server so SSR calls include the session

@@ -3,10 +3,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "bun node_modules/nuxt/bin/nuxt.mjs dev",
-    "build": "bun node_modules/nuxt/bin/nuxt.mjs build",
+    "dev": "bun run content:build && bun node_modules/nuxt/bin/nuxt.mjs dev",
+    "build": "bun run content:build && bun node_modules/nuxt/bin/nuxt.mjs build",
     "preview": "bun .output/server/index.mjs",
     "postinstall": "bun node_modules/nuxt/bin/nuxt.mjs prepare",
+    "content:build": "bun scripts/build-content.ts",
     "content:validate": "bun scripts/validate-content.ts",
     "content:new": "bun scripts/new-topic.ts",
     "user:reset": "bun scripts/reset-password.mjs",

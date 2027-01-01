@@ -46,15 +46,15 @@ topics/<slug>/ui/
 
 ## Hard constraints
 
-- **Do not** implement separate auth, DB, progress, content, search, media, or
+- **Do not** implement separate auth, DB, progress, content, media, or
   resource APIs in the layer. Use shared endpoints:
   - `GET /api/topics`
   - `GET /api/topics/:topic`
   - `GET /api/topics/:topic/sections/:section/lessons/:lesson`
   - `GET /api/progress`, `POST /api/progress/visit`,
     `POST /api/progress/complete`, `POST /api/progress/import`
-  - `GET /api/search?q=...`
-  - `/api/resources/...`, `/api/media/...`
+  - `/api/resources/...`, `/api/media/...` (`?preview=1` returns the prebuilt
+    code preview for text/code resources)
 - In SSR/server-side data fetching, forward cookies with
   `useRequestHeaders(['cookie'])`.
 - Use shared composables/components/tokens where available: `useAuth()`,

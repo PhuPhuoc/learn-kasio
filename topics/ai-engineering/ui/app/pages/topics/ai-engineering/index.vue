@@ -6,7 +6,7 @@ const route = useRoute();
 const { topic } = await useAiTopic();
 const { state: progress, load, importLegacy } = useProgress();
 await load();
-const { openMap, openPalette } = useAiModals();
+const { openMap } = useAiModals();
 const { show } = useToast();
 
 const t = computed(() => topic.value!);
@@ -152,11 +152,6 @@ async function onImportFile(e: Event) {
           <button type="button" class="btn" @click="openMap">
             <UiIcon name="map" :size="16" />
             Bản đồ sao
-          </button>
-          <button type="button" class="btn btn--ghost" @click="openPalette">
-            <UiIcon name="search" :size="16" />
-            Tìm bài học
-            <kbd>⌘K</kbd>
           </button>
         </div>
         <dl class="hero-stats">

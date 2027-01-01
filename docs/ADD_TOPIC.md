@@ -73,7 +73,7 @@ Khi muốn trải nghiệm học phù hợp hơn:
    - `GET /api/topics/:topic` — manifest topic (sections + lessons)
    - `GET /api/topics/:topic/sections/:section/lessons/:lesson` — chi tiết bài đã render HTML, TOC, quiz, extra, resources
    - `GET /api/progress`, `POST /api/progress/visit`, `POST /api/progress/complete`, `POST /api/progress/import`
-   - `GET /api/search?q=...`, `/api/resources/...`, `/api/media/...`
+   - `/api/resources/...`, `/api/media/...`
    - Khi SSR, nhớ chuyển cookie: `useRequestHeaders(['cookie'])`.
 4. Dùng lại composable/component/CSS chung: `useAuth`, `useProgress`, `useToast`, `UiIcon`, `QuizPanel`, `ToastHost`, token trong `app/assets/css/`. Có thể tham khảo `topics/ai-engineering/ui/` (giao diện Kasio Đêm đầy đủ).
 5. Không viết lại auth/DB; không copy nội dung vào `public/`; mọi ảnh/code phải qua API có kiểm tra đăng nhập.

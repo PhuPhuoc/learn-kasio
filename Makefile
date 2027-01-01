@@ -1,7 +1,7 @@
 SHELL := /bin/sh
 .DEFAULT_GOAL := help
 
-.PHONY: help install dev build preview validate typecheck check new-topic reset backup \
+.PHONY: help install dev build preview validate content-build typecheck check new-topic reset backup \
 	docker-build docker-up docker-down docker-logs docker-ps docker-shell \
 	docker-reset docker-backup clean
 
@@ -22,6 +22,9 @@ preview: ## Chạy bản build production bằng Bun
 
 validate: ## Kiểm tra content contract
 	bun run content:validate
+
+content-build: ## Pre-render nội dung ra JSON trong .content-build
+	bun run content:build
 
 typecheck: ## Kiểm tra TypeScript (app, server, topic layers)
 	bun run typecheck
@@ -64,5 +67,5 @@ docker-reset: ## Reset mật khẩu trong container: make docker-reset USERNAME=
 docker-backup: ## Backup DB trong container: make docker-backup [DEST=/data/backups]
 	docker compose exec app bun scripts/backup-db.mjs $(if $(DEST),$(DEST),/data/backups)
 
-clean: ## Xoá build/cache tạm (.nuxt, .output, .cache)
-	rm -rf .nuxt .output .cache
+clean: ## Xoá build/cache tạm (.nuxt, .output, .cache, .content-build)
+	rm -rf .nuxt .output .cache .content-build

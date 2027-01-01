@@ -22,6 +22,7 @@ ENV NODE_ENV=production \
     DB_PATH=/data/kasio.db \
     MEDIA_CACHE_DIR=/data/media-cache
 COPY --from=build /app/.output ./.output
+COPY --from=build /app/.content-build ./.content-build
 COPY --from=build /app/topics ./topics
 COPY --from=build /app/scripts/reset-password.mjs ./scripts/reset-password.mjs
 COPY --from=build /app/scripts/backup-db.mjs ./scripts/backup-db.mjs

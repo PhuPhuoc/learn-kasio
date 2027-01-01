@@ -111,7 +111,6 @@ Nội dung...
 - Là **trang đọc thêm trong cùng bài**, không phải bài riêng, không tính thêm vào tiến độ.
 - Frontmatter: `title` (bắt buộc), `order` (tuỳ chọn).
 - Hiển thị dạng tab trong trang bài học; URL `?extra=<page-id>` (page-id là tên file không có `.md`).
-- Cùng được đưa vào chỉ mục tìm kiếm FTS5.
 
 ## 6. `quiz.json`
 
@@ -137,30 +136,27 @@ Nội dung...
 
 - Mọi file trong thư mục bài học (trừ `content.md`, `quiz.json`, `extra/`, `assets/`) được xem là tài nguyên học tập và được liệt kê ở mục **Mã & mẫu kèm theo**.
 - File chỉ được đọc qua route `/api/resources/<topic-id>/<section-id>/<lesson-id>/<path...>` sau khi đăng nhập; không copy vào `public/`.
+- File văn bản/code được pre-render bản xem trước (HTML tô màu cú pháp + số dòng) lúc build; UI xem trực tiếp trong bài qua `?preview=1`; file nhị phân mở tab mới.
 - Có thể trỏ link trong Markdown tới `/api/resources/<topic>/<section>/<lesson>/<path>`.
 
-## 8. Tìm kiếm
-
-- SQLite FTS5 (server-side), index nội dung chính + `extra` khi server khởi động hoặc khi phát hiện content thay đổi.
-- Tìm kiếm bỏ dấu tiếng Việt (`bang kiem` khớp `bảng kiểm`); kết quả trả về đường dẫn bài học, trang đọc thêm và snippet.
-- Không có file/API index nào gửi xuống client; API `/api/search` yêu cầu đăng nhập.
-
-## 9. Giao diện riêng của từng chủ đề (UI layer)
+## 8. Giao diện riêng của từng chủ đề (UI layer)
 
 - Đặt tại `topics/<topic-id>/ui/` theo chuẩn Nuxt Layer (`nuxt.config.ts` + `app/`).
 - Có thể thêm `app/pages/topics/<topic-id>/...`, layout, component, CSS riêng. Route nên theo quy ước chung:
   - `/topics/<topic-id>` — tổng quan chủ đề
   - `/topics/<topic-id>/sections/<section-id>` — danh sách bài trong chương
   - `/topics/<topic-id>/sections/<section-id>/lessons/<lesson-id>` — bài học
-- Dùng API server dùng chung: `GET /api/topics`, `GET /api/topics/:topic`, `GET /api/topics/:topic/sections/:section/lessons/:lesson`, `/api/progress`, `/api/search`, `/api/resources/...`, `/api/media/...`.
+- Dùng API server dùng chung: `GET /api/topics`, `GET /api/topics/:topic`, `GET /api/topics/:topic/sections/:section/lessons/:lesson`, `/api/progress`, `/api/resources/...`, `/api/media/...`.
 - Dùng composable dùng chung: `useAuth()`, `useProgress()`, `useToast()`, `useAiTopic()` (trong layer AI), component `UiIcon`, `QuizPanel`, `ToastHost`; CSS dùng chung ở `app/assets/css/` (token `--bg`, `--fg`, `--accent`, `--ring`, font, KaTeX…).
 - **Không** tự viết auth/DB/progress API riêng trong layer topic; UI layer chỉ giao diện + gọi API dùng chung.
 - Layer được ghép lúc **build**; không tải mã lạ lúc runtime.
 
-## 10. Kiểm tra trước khi dùng UI
+## 9. Kiểm tra trước khi dùng UI
 
 ```bash
 bun run content:validate
+bun run content:build
 ```
 
-Lệnh này kiểm tra: manifest, slug/id khớp thư mục, trùng ID, quiz schema, ảnh tồn tại, link `.md` tương đối, region trỏ đúng section. Build Docker cũng chạy bước này trước khi build.
+- `content:validate` kiểm tra manifest, slug/id khớp thư mục, trùng ID, quiz schema, ảnh tồn tại, link `.md` tương đối, region trỏ đúng section.
+- `content:build` render sẵn toàn bộ bài thành JSON (`html`, `toc`, `quiz`, `extras`, `resources`, preview code) trong `.content-build/`; runtime chỉ đọc JSON này, không đọc `.md`. `bun run dev` và `bun run build` tự chạy bước này; build Docker cũng vậy.

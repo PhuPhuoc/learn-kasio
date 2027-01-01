@@ -381,6 +381,22 @@
   .res-files {
     grid-template-columns: 1fr;
   }
+  .res-viewer {
+    margin: 0 12px 14px;
+  }
+  .res-viewer-bar {
+    flex-wrap: wrap;
+    padding: 10px 12px;
+  }
+  .res-viewer-actions {
+    margin-left: auto;
+  }
+  .res-code {
+    max-height: 58vh;
+  }
+  .res-code pre {
+    font-size: 12px;
+  }
   .quiz-head,
   .quiz-body {
     padding-left: 16px;
@@ -408,19 +424,6 @@
   }
   .kasio-head h2 {
     font-size: 19px;
-  }
-  .palette-modal {
-    padding-top: 7vh;
-  }
-  .palette-results {
-    max-height: 58vh;
-  }
-  .palette-foot {
-    gap: 4px 10px;
-  }
-  .palette-note {
-    width: 100%;
-    margin-left: 0;
   }
   .lightbox {
     padding: 12px;

@@ -95,8 +95,8 @@ curl -s -o /dev/null -w 'topic page: %{http_code}\n' \
 curl -s -o /dev/null -w 'lesson page: %{http_code}\n' \
   -b "$COOKIE" "$BASE/topics/$SLUG/sections/$SECTION/lessons/$LESSON"
 
-# Search indexing (choose a distinctive lesson term)
-curl -sf -b "$COOKIE" "$BASE/api/search?q=<term>" | head -c 500; echo
+# Pre-rendered code preview (choose a code resource path from lesson detail)
+curl -sf -b "$COOKIE" "$BASE/api/resources/$SLUG/$SECTION/$LESSON/<resource-path>?preview=1" | head -c 500; echo
 ```
 
 Check media/resources by extracting an image URL or resource path from the

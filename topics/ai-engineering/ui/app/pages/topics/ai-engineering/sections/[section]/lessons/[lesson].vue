@@ -89,6 +89,19 @@ onMounted(() => {
   recordVisit('ai-engineering', lesson.value.uid).catch(() => {});
 });
 
+interface ResourceFile {
+  p: string;
+  size: number;
+  preview?: boolean;
+}
+
+interface ResourcePreview {
+  language: string;
+  langLabel: string;
+  lines: number;
+  html: string;
+}
+
 const resourceGroups = computed(() => {
   const groups = new Map<string, any[]>();
   for (const f of detail.value.resources?.files || []) {
@@ -110,6 +123,105 @@ const resourceGroups = computed(() => {
 function resourceHref(rel: string) {
   return `/api/resources/${t.value.id}/${section.value.id}/${lesson.value.id}/${encodePath(rel)}`;
 }
+
+// ---------- in-page resource viewer ----------
+const activeResource = ref<ResourceFile | null>(null);
+const resourcePreview = ref<ResourcePreview | null>(null);
+const resourceStatus = ref<'idle' | 'loading' | 'ready' | 'error'>('idle');
+const resourceError = ref('');
+const resourceViewerRef = ref<HTMLElement | null>(null);
+let resourceAbort: AbortController | null = null;
+let resourceSeq = 0;
+let resourceTrigger: HTMLElement | null = null;
+
+async function loadResourcePreview(file: ResourceFile) {
+  const seq = ++resourceSeq;
+  if (resourceAbort) resourceAbort.abort();
+  const controller = new AbortController();
+  resourceAbort = controller;
+  resourcePreview.value = null;
+  resourceError.value = '';
+  resourceStatus.value = 'loading';
+  try {
+    const res = await $fetch<ResourcePreview>(resourceHref(file.p), {
+      query: { preview: '1' },
+      signal: controller.signal,
+    });
+    if (seq !== resourceSeq) return;
+    resourcePreview.value = res;
+    resourceStatus.value = 'ready';
+    await nextTick();
+    const el = resourceViewerRef.value;
+    if (el && el.getBoundingClientRect().top > window.innerHeight - 140) {
+      el.scrollIntoView({
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        block: 'nearest',
+      });
+    }
+  } catch (err: any) {
+    if (seq !== resourceSeq || controller.signal.aborted) return;
+    resourceStatus.value = 'error';
+    resourceError.value = errorMessage(err, 'Không tải được nội dung tệp.');
+  } finally {
+    if (resourceAbort === controller) resourceAbort = null;
+  }
+}
+
+function openResource(file: ResourceFile, event?: Event) {
+  resourceTrigger = (event?.currentTarget as HTMLElement | null) || null;
+  activeResource.value = file;
+  void loadResourcePreview(file);
+}
+
+function retryResource() {
+  if (activeResource.value) void loadResourcePreview(activeResource.value);
+}
+
+function closeResource() {
+  resourceSeq++;
+  if (resourceAbort) {
+    resourceAbort.abort();
+    resourceAbort = null;
+  }
+  activeResource.value = null;
+  resourcePreview.value = null;
+  resourceStatus.value = 'idle';
+  resourceError.value = '';
+  const trigger = resourceTrigger;
+  resourceTrigger = null;
+  nextTick(() => trigger?.focus());
+}
+
+function resourceSourceText() {
+  const root = resourceViewerRef.value?.querySelector('.res-code pre');
+  if (!root) return '';
+  const lines = Array.from(root.querySelectorAll('.line'));
+  if (lines.length) return lines.map((line) => line.textContent || '').join('\n');
+  return root.textContent || '';
+}
+
+function copyResource(event: Event) {
+  const text = resourceSourceText();
+  if (!text) return;
+  void copyText(text, event.currentTarget as HTMLElement | null);
+}
+
+watch(() => lesson.value.uid, () => {
+  resourceSeq++;
+  if (resourceAbort) {
+    resourceAbort.abort();
+    resourceAbort = null;
+  }
+  activeResource.value = null;
+  resourcePreview.value = null;
+  resourceStatus.value = 'idle';
+  resourceError.value = '';
+  resourceTrigger = null;
+});
+onBeforeUnmount(() => {
+  resourceSeq++;
+  if (resourceAbort) resourceAbort.abort();
+});
 
 // ---------- reading progress & TOC scroll spy ----------
 const proseRef = ref<HTMLElement | null>(null);
@@ -532,12 +644,99 @@ onMounted(() => {
               <div class="res-group-title"><UiIcon name="layers" :size="12" /> {{ group.label }}</div>
               <ul class="res-files">
                 <li v-for="f in group.items" :key="f.p">
-                  <a class="res-file" :href="resourceHref(f.p)" target="_blank" rel="noopener noreferrer">
+                  <button
+                    v-if="f.preview"
+                    type="button"
+                    class="res-file res-file--action"
+                    :class="{ 'is-active': activeResource?.p === f.p }"
+                    :aria-expanded="activeResource?.p === f.p ? 'true' : 'false'"
+                    aria-controls="res-viewer"
+                    @click="openResource(f, $event)"
+                  >
+                    <UiIcon name="code" :size="13" class="res-file-icon" />
+                    <span class="res-path">{{ f.p }}</span>
+                    <span class="res-size">{{ humanSize(f.size) }}</span>
+                  </button>
+                  <a
+                    v-else
+                    class="res-file"
+                    :href="resourceHref(f.p)"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    :title="`Mở ${f.p} trong tab mới`"
+                  >
+                    <UiIcon name="external" :size="12" class="res-file-icon" />
                     <span class="res-path">{{ f.p }}</span>
                     <span class="res-size">{{ humanSize(f.size) }}</span>
                   </a>
                 </li>
               </ul>
+            </div>
+            <div
+              v-if="activeResource"
+              id="res-viewer"
+              ref="resourceViewerRef"
+              class="res-viewer"
+              role="region"
+              :aria-label="`Xem trực tiếp ${activeResource.p}`"
+            >
+              <div class="res-viewer-bar">
+                <div class="res-viewer-head">
+                  <span class="res-viewer-icon" aria-hidden="true"><UiIcon name="code" :size="15" /></span>
+                  <div class="res-viewer-titles">
+                    <span class="res-viewer-path" :title="activeResource.p">{{ activeResource.p }}</span>
+                    <div class="res-viewer-meta">
+                      <span v-if="resourcePreview" class="res-badge">{{ resourcePreview.langLabel }}</span>
+                      <span v-if="resourcePreview">{{ resourcePreview.lines }} dòng</span>
+                      <span>{{ humanSize(activeResource.size) }}</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="res-viewer-actions">
+                  <button
+                    v-if="resourceStatus === 'ready'"
+                    type="button"
+                    class="copy-btn res-copy-btn"
+                    @click="copyResource"
+                  >
+                    <UiIcon name="copy" :size="13" />
+                    <span class="copy-label">Sao chép</span>
+                  </button>
+                  <a
+                    class="res-icon-btn"
+                    :href="resourceHref(activeResource.p)"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Mở tệp gốc trong tab mới"
+                    aria-label="Mở tệp gốc trong tab mới"
+                  >
+                    <UiIcon name="external" :size="15" />
+                  </a>
+                  <button
+                    type="button"
+                    class="res-icon-btn"
+                    title="Đóng xem trước"
+                    aria-label="Đóng xem trước"
+                    @click="closeResource"
+                  >
+                    <UiIcon name="x" :size="16" />
+                  </button>
+                </div>
+              </div>
+              <div class="res-viewer-body">
+                <div v-if="resourceStatus === 'loading'" class="res-state">
+                  <span class="res-state-dot" aria-hidden="true" />
+                  Đang tải nội dung tệp…
+                </div>
+                <div v-else-if="resourceStatus === 'error'" class="res-state res-state--error">
+                  <span>{{ resourceError }}</span>
+                  <div class="res-state-actions">
+                    <button type="button" class="res-mini-btn" @click="retryResource">Thử lại</button>
+                    <a class="res-mini-btn" :href="resourceHref(activeResource.p)" target="_blank" rel="noopener noreferrer">Mở tệp gốc</a>
+                  </div>
+                </div>
+                <div v-else-if="resourcePreview" class="res-code" v-html="resourcePreview.html" />
+              </div>
             </div>
           </details>
         </section>

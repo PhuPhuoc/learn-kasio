@@ -5,6 +5,7 @@ node_modules
 data
 site
 .kasio-work
+.content-build
 sources
 phase-*
 *.log

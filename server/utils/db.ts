@@ -50,6 +50,8 @@ const MIGRATIONS: string[] = [
   );
   `,
   `CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);`,
+  `DROP TABLE IF EXISTS content_fts;
+   DROP TABLE IF EXISTS meta;`,
 ];
 
 function resolveDbPath() {

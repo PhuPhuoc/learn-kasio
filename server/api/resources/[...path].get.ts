@@ -12,7 +12,8 @@ const MIME: Record<string, string> = {
   '.sql': 'text/plain; charset=utf-8', '.sh': 'text/plain; charset=utf-8',
   '.rs': 'text/plain; charset=utf-8', '.c': 'text/plain; charset=utf-8',
   '.h': 'text/plain; charset=utf-8', '.cpp': 'text/plain; charset=utf-8',
-  '.csv': 'text/plain; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg',
+  '.csv': 'text/plain; charset=utf-8', '.jl': 'text/plain; charset=utf-8',
+  '.png': 'image/png', '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.svg': 'image/svg+xml',
   '.pdf': 'application/pdf', '.ipynb': 'application/json; charset=utf-8',
 };
@@ -43,7 +44,7 @@ export default defineEventHandler((event) => {
     try { return decodeURIComponent(s); } catch { return s; }
   });
   if (segments.length < 3) throw createError({ statusCode: 404 });
-  const [topicId, sectionId, lessonId, ...rest] = segments;
+  const [topicId = '', sectionId = '', lessonId = '', ...rest] = segments;
   const topic = findAccessibleTopic(user, topicId);
   const section = findSection(topic, sectionId);
   const lesson = findLesson(topic, section, lessonId);
@@ -57,6 +58,13 @@ export default defineEventHandler((event) => {
   if (!fs.existsSync(abs)) throw createError({ statusCode: 404, statusMessage: 'Không tìm thấy tệp.' });
   const stat = fs.statSync(abs);
   setHeader(event, 'Cache-Control', 'private, no-store');
+  if (!stat.isDirectory() && getQuery(event).preview === '1') {
+    const preview = readResourcePreview(topicId, sectionId, lessonId, rest);
+    if (!preview) throw createError({ statusCode: 415, statusMessage: 'Tệp này không xem trước trực tiếp được.' });
+    setHeader(event, 'Content-Type', 'application/json; charset=utf-8');
+    setHeader(event, 'X-Content-Type-Options', 'nosniff');
+    return preview;
+  }
   if (stat.isDirectory()) {
     const entries = fs.readdirSync(abs, { withFileTypes: true })
       .filter((e) => e.name !== '__pycache__' && !e.name.startsWith('.'))

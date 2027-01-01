@@ -16,7 +16,7 @@ export default defineEventHandler(async (event) => {
     try { return decodeURIComponent(s); } catch { return s; }
   });
   if (segments.length < 2) throw createError({ statusCode: 404 });
-  const [topicId, ...rest] = segments;
+  const [topicId = '', ...rest] = segments;
   const topic = findAccessibleTopic(user, topicId);
   if (!topic) throw createError({ statusCode: 404 });
   const contentRoot = path.resolve(topic._dir, 'content');

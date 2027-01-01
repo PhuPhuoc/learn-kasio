@@ -8,6 +8,7 @@ data/
 !.env.example
 *.log
 .kasio-work/
+.content-build/
 sources/*
 !sources/README.md
 site/.qa-tmp/

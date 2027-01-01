@@ -3,7 +3,7 @@ const route = useRoute();
 const { user, logout } = useAuth();
 const { topic } = await useAiTopic();
 const { state: progress, load: loadProgress } = useProgress();
-const { active, lightbox, closeModal, closeLightbox, openMap, openPalette } = useAiModals();
+const { active, lightbox, closeModal, closeLightbox, openMap } = useAiModals();
 if (user.value) await loadProgress();
 
 const RAIL_WIDTH_KEY = 'kasio-rail-width';
@@ -162,11 +162,6 @@ function isEditable(target: EventTarget | null) {
 }
 
 function onGlobalKeydown(e: KeyboardEvent) {
-  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-    e.preventDefault();
-    openPalette();
-    return;
-  }
   if (e.key === 'Escape') {
     if (lightbox.value) closeLightbox();
     else if (active.value) closeModal();
@@ -355,11 +350,6 @@ const hoursLabel = computed(() => new Intl.NumberFormat('vi-VN').format(Math.rou
             Bản đồ sao
             <kbd>M</kbd>
           </button>
-          <button type="button" class="rail-link" @click="openPalette">
-            <UiIcon name="search" :size="17" />
-            Tìm bài học
-            <kbd>⌘K</kbd>
-          </button>
         </nav>
 
         <div class="rail-regions">
@@ -479,9 +469,6 @@ const hoursLabel = computed(() => new Intl.NumberFormat('vi-VN').format(Math.rou
     <header class="mobilebar">
       <NuxtLink class="mobile-brand" :to="`/topics/${topic?.id || 'ai-engineering'}`">KASIO <span>ĐÊM</span></NuxtLink>
       <div class="mobile-actions">
-        <button type="button" class="icon-btn" aria-label="Tìm bài học" @click="openPalette">
-          <UiIcon name="search" :size="17" />
-        </button>
         <button type="button" class="mobile-progress" aria-label="Mở bản đồ sao và tiến độ" @click="openMap">
           <span class="ring" :style="{ '--p': stats.pct }"><i /></span>
           <span>{{ percentLabel }}</span>
@@ -496,7 +483,6 @@ const hoursLabel = computed(() => new Intl.NumberFormat('vi-VN').format(Math.rou
     </div>
 
     <AiStarMap v-if="active === 'map' && topic" :topic="topic" />
-    <AiCommandPalette v-if="active === 'palette' && topic" :topic="topic" />
     <AiLightbox />
 
     <div v-if="gloss" class="gloss-tip" role="tooltip" :style="{ left: gloss.left + 'px', top: gloss.top + 'px' }">

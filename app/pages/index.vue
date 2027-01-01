@@ -148,9 +148,9 @@ async function handleImportLegacy() {
         <p>Đăng nhập trên thiết bị nào cũng thấy tiến độ từng bài, từng chương, chuỗi ngày học và lịch sử hoạt động.</p>
       </article>
       <article class="p-feature">
-        <span class="p-feature-icon"><UiIcon name="search" :size="17" /></span>
-        <h3>Tìm kiếm nội dung</h3>
-        <p>Tìm theo tiêu đề, nội dung và thuật ngữ với FTS5, không gửi chỉ mục nội dung xuống trình duyệt.</p>
+        <span class="p-feature-icon"><UiIcon name="layers" :size="17" /></span>
+        <h3>Mã &amp; mẫu kèm theo</h3>
+        <p>Xem mã thực hành và mẫu ngay trong bài, có số dòng, tô màu cú pháp và sao chép nhanh.</p>
       </article>
     </section>
   </div>

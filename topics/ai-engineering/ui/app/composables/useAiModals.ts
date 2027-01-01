@@ -1,4 +1,4 @@
-export type AiModalName = 'map' | 'palette';
+export type AiModalName = 'map';
 
 export interface LightboxPayload {
   src?: string;
@@ -20,14 +20,11 @@ export function useAiModals() {
   function openMap() {
     active.value = 'map';
   }
-  function openPalette() {
-    active.value = 'palette';
-  }
   function openLightbox(payload: LightboxPayload) {
     lightbox.value = payload;
   }
   function closeLightbox() {
     lightbox.value = null;
   }
-  return { active, lightbox, openModal, closeModal, openMap, openPalette, openLightbox, closeLightbox };
+  return { active, lightbox, openModal, closeModal, openMap, openLightbox, closeLightbox };
 }
